@@ -1,0 +1,381 @@
+{
+  "project": "solo-0059-windstep",
+  "project_shape": "fullstack",
+  "product": {
+    "name": "风阶 Windstep",
+    "description": "供储存工程师创建可持久化的模拟分区块设备，以浏览器和服务 API 实施逻辑块写入、区维护和受保护的整理，读回原始块数据并获得实际空间与命令结果。",
+    "primary_interface": "浏览器交互式介质操作台与 HTTP 服务接口",
+    "core_workflows": [
+      "创建工作区，装置、区注册、命令日志共同生成可复用的空白介质",
+      "追加逻辑块，装置选址与逻辑映射共同决定落点",
+      "读取稀疏逻辑范围，块地址映射与物理负载一起读取",
+      "释放逻辑范围，逻辑覆盖与区计量对同一删除作不同解释",
+      "关闭开放区，区生命周期改变后续分配资格",
+      "结束顺序区，区的剩余容量和地址跨度仍然独立",
+      "复位空活区，逻辑根与物理代次共同保护数据",
+      "预演区整理，选址复用实际分配规则并排除源区",
+      "提交区整理，计划、介质与映射共同决定发布状态",
+      "查看介质区与物理块，区图景合并介质块与当前映射",
+      "核对设备空间，设备几何、区状态与现存映射联合计量",
+      "按游标查操作记录，命令日志结合操作作用域和设备修订边界"
+    ]
+  },
+  "modules": [
+    {
+      "id": "transport",
+      "name": "HTTP 与浏览器工作台",
+      "responsibility": "页面、输入边界和路由",
+      "consumers": "使用者和介质客户端",
+      "paths": [
+        "windstep/http_surface.py",
+        "windstep/protocol.py",
+        "windstep/assets.py"
+      ]
+    },
+    {
+      "id": "tape",
+      "name": "持久介质",
+      "responsibility": "原子读写事务、物理记录和索引",
+      "consumers": "创建、读写、整理、观察",
+      "paths": [
+        "windstep/database.py",
+        "windstep/schema.py"
+      ]
+    },
+    {
+      "id": "geometry",
+      "name": "盘面几何",
+      "responsibility": "块宽、LBA 上界、区容量、跨度、额度",
+      "consumers": "设备创建、查址和分配",
+      "paths": [
+        "windstep/geometry.py",
+        "windstep/locations.py"
+      ]
+    },
+    {
+      "id": "registry",
+      "name": "设备归属",
+      "responsibility": "设备 ID、名称、当前修订",
+      "consumers": "操作与观察的每个入口",
+      "paths": [
+        "windstep/devices.py"
+      ]
+    },
+    {
+      "id": "zone-state",
+      "name": "区寿命",
+      "responsibility": "区态、代次和写指针",
+      "consumers": "分配、复位、计量",
+      "paths": [
+        "windstep/zones.py",
+        "windstep/zone_table.py",
+        "windstep/maintenance.py"
+      ]
+    },
+    {
+      "id": "allocation",
+      "name": "追加分配",
+      "responsibility": "候选排序与影子写指针",
+      "consumers": "客户写入与整理",
+      "paths": [
+        "windstep/allocator.py"
+      ]
+    },
+    {
+      "id": "logical",
+      "name": "逻辑块数据",
+      "responsibility": "逻辑引用、空洞和物理字节",
+      "consumers": "客户读写、释放和维护",
+      "paths": [
+        "windstep/mapping.py",
+        "windstep/logical_io.py",
+        "windstep/transfer.py"
+      ]
+    },
+    {
+      "id": "cleaning",
+      "name": "区整理",
+      "responsibility": "快照计划、搬运清单和状态切换",
+      "consumers": "工作台、日志和自动化客户端",
+      "paths": [
+        "windstep/cleaning.py"
+      ]
+    },
+    {
+      "id": "evidence",
+      "name": "观察与计量",
+      "responsibility": "同修订区图、物理使用分类",
+      "consumers": "工作台和介质核对",
+      "paths": [
+        "windstep/observations.py",
+        "windstep/inspection.py",
+        "windstep/media_usage.py"
+      ]
+    },
+    {
+      "id": "commands",
+      "name": "命令发布",
+      "responsibility": "命令回执、拒绝原因和独立游标",
+      "consumers": "工作台日志、持续客户端",
+      "paths": [
+        "windstep/commands.py",
+        "windstep/journal.py"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "provision",
+      "name": "创建工作区",
+      "entry": "POST /devices",
+      "success": "登记四区，初态尾部 16、空档 8",
+      "failure": "活跃额度低于开放额度时拒绝",
+      "verification": "python3 -m examples.media_walk provision",
+      "steps": [
+        "装置、区注册、命令日志共同生成可复用的空白介质",
+        "登记四区，初态尾部 16、空档 8"
+      ],
+      "module_ids": [
+        "transport",
+        "geometry",
+        "registry",
+        "tape",
+        "commands"
+      ]
+    },
+    {
+      "id": "append",
+      "name": "追加逻辑块",
+      "entry": "POST /devices/{id}/append",
+      "success": "跨两区写五块，物理地址跳过跨度空档",
+      "failure": "指定区不足时整笔拒绝，另一开放区沾满额度时拒绝",
+      "verification": "python3 -m examples.media_walk append",
+      "steps": [
+        "装置选址与逻辑映射共同决定落点",
+        "跨两区写五块，物理地址跳过跨度空档"
+      ],
+      "module_ids": [
+        "transport",
+        "allocation",
+        "zone-state",
+        "logical",
+        "registry",
+        "tape",
+        "commands"
+      ]
+    },
+    {
+      "id": "read",
+      "name": "读取稀疏逻辑范围",
+      "entry": "GET /devices/{id}/read",
+      "success": "覆盖后可见新字节，空洞仍保留身份",
+      "failure": "越过逻辑末端时拒绝",
+      "verification": "python3 -m examples.media_walk read",
+      "steps": [
+        "块地址映射与物理负载一起读取",
+        "覆盖后可见新字节，空洞仍保留身份"
+      ],
+      "module_ids": [
+        "transport",
+        "geometry",
+        "registry",
+        "logical",
+        "tape"
+      ]
+    },
+    {
+      "id": "trim",
+      "name": "释放逻辑范围",
+      "entry": "POST /devices/{id}/trim",
+      "success": "解除当前引用并让原槽变陈旧",
+      "failure": "块数为零或越界时拒绝",
+      "verification": "python3 -m examples.media_walk trim",
+      "steps": [
+        "逻辑覆盖与区计量对同一删除作不同解释",
+        "解除当前引用并让原槽变陈旧"
+      ],
+      "module_ids": [
+        "transport",
+        "registry",
+        "logical",
+        "tape",
+        "commands"
+      ]
+    },
+    {
+      "id": "close",
+      "name": "关闭开放区",
+      "entry": "POST /devices/{id}/close",
+      "success": "关闭后可打开另一区，原区重开从旧指针继续",
+      "failure": "重复关闭或活跃额度耗尽时拒绝",
+      "verification": "python3 -m examples.media_walk close",
+      "steps": [
+        "区生命周期改变后续分配资格",
+        "关闭后可打开另一区，原区重开从旧指针继续"
+      ],
+      "module_ids": [
+        "transport",
+        "registry",
+        "zone-state",
+        "allocation",
+        "tape",
+        "commands"
+      ]
+    },
+    {
+      "id": "finish",
+      "name": "结束顺序区",
+      "entry": "POST /devices/{id}/finish",
+      "success": "已写数据仍可读，封闭尾部计入单独类别",
+      "failure": "提前结束后追加到指定区时拒绝",
+      "verification": "python3 -m examples.media_walk finish",
+      "steps": [
+        "区的剩余容量和地址跨度仍然独立",
+        "已写数据仍可读，封闭尾部计入单独类别"
+      ],
+      "module_ids": [
+        "transport",
+        "registry",
+        "zone-state",
+        "logical",
+        "evidence",
+        "commands"
+      ]
+    },
+    {
+      "id": "reset",
+      "name": "复位空活区",
+      "entry": "POST /devices/{id}/reset",
+      "success": "释放后成功推进一代并重用地址",
+      "failure": "有效映射在时禁止提前复位",
+      "verification": "python3 -m examples.media_walk reset",
+      "steps": [
+        "逻辑根与物理代次共同保护数据",
+        "释放后成功推进一代并重用地址"
+      ],
+      "module_ids": [
+        "transport",
+        "registry",
+        "zone-state",
+        "logical",
+        "tape",
+        "commands"
+      ]
+    },
+    {
+      "id": "clean-plan",
+      "name": "预演区整理",
+      "entry": "GET /devices/{id}/plan",
+      "success": "说明待搬运内容、落址和净尾部变化",
+      "failure": "源区独占开放额度时指出目标无法获取开放额度",
+      "verification": "python3 -m examples.media_walk clean-plan",
+      "steps": [
+        "选址复用实际分配规则并排除源区",
+        "说明待搬运内容、落址和净尾部变化"
+      ],
+      "module_ids": [
+        "transport",
+        "registry",
+        "cleaning",
+        "zone-state",
+        "logical",
+        "allocation",
+        "tape"
+      ]
+    },
+    {
+      "id": "clean-commit",
+      "name": "提交区整理",
+      "entry": "POST /devices/{id}/clean",
+      "success": "搬迁后读取保持字节，旧区变空再增一代",
+      "failure": "介质变化后过期计划拒绝",
+      "verification": "python3 -m examples.media_walk clean-commit",
+      "steps": [
+        "计划、介质与映射共同决定发布状态",
+        "搬迁后读取保持字节，旧区变空再增一代"
+      ],
+      "module_ids": [
+        "transport",
+        "registry",
+        "cleaning",
+        "zone-state",
+        "logical",
+        "allocation",
+        "tape",
+        "commands"
+      ]
+    },
+    {
+      "id": "layout",
+      "name": "查看介质区与物理块",
+      "entry": "GET /devices/{id}/zone 或 layout?zone=0",
+      "success": "区图与所选区明细共享介质修订",
+      "failure": "范围外区号拒绝",
+      "verification": "python3 -m examples.media_walk layout",
+      "steps": [
+        "区图景合并介质块与当前映射",
+        "区图与所选区明细共享介质修订"
+      ],
+      "module_ids": [
+        "transport",
+        "registry",
+        "evidence",
+        "geometry",
+        "tape"
+      ]
+    },
+    {
+      "id": "account",
+      "name": "核对设备空间",
+      "entry": "GET /devices/{id}/layout",
+      "success": "有效、陈旧、可写、封闭和空档相加等于跨度",
+      "failure": "未知查询字段拒绝",
+      "verification": "python3 -m examples.media_walk account",
+      "steps": [
+        "设备几何、区状态与现存映射联合计量",
+        "有效、陈旧、可写、封闭和空档相加等于跨度"
+      ],
+      "module_ids": [
+        "transport",
+        "registry",
+        "evidence",
+        "zone-state",
+        "geometry",
+        "tape"
+      ]
+    },
+    {
+      "id": "journal",
+      "name": "按游标查操作记录",
+      "entry": "GET /devices/{id}/journal",
+      "success": "按游标取连续回执，可看到拒绝与接受同修订",
+      "failure": "每页 0 条拒绝",
+      "verification": "python3 -m examples.media_walk journal",
+      "steps": [
+        "命令日志结合操作作用域和设备修订边界",
+        "按游标取连续回执，可看到拒绝与接受同修订"
+      ],
+      "module_ids": [
+        "transport",
+        "registry",
+        "commands",
+        "tape"
+      ]
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "state_machine",
+      "resource_lifecycle",
+      "capacity",
+      "error_propagation",
+      "concurrency",
+      "versioning_audit",
+      "batch_transaction",
+      "recovery_rollback",
+      "policy_rules",
+      "snapshot_consistency",
+      "delete_removal"
+    ]
+  }
+}

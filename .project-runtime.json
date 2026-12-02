@@ -1,0 +1,62 @@
+{
+  "language": "Python + HTML + CSS + JavaScript",
+  "project_shape": "fullstack",
+  "source_extensions": [
+    ".py",
+    ".html",
+    ".css",
+    ".js"
+  ],
+  "build_command": "python3 -m compileall -q windstep examples && python3 -m windstep --help",
+  "testing": "deferred",
+  "workflow_checks": [
+    {
+      "workflow_id": "provision",
+      "command": "python3 -m examples.media_walk provision"
+    },
+    {
+      "workflow_id": "append",
+      "command": "python3 -m examples.media_walk append"
+    },
+    {
+      "workflow_id": "read",
+      "command": "python3 -m examples.media_walk read"
+    },
+    {
+      "workflow_id": "trim",
+      "command": "python3 -m examples.media_walk trim"
+    },
+    {
+      "workflow_id": "close",
+      "command": "python3 -m examples.media_walk close"
+    },
+    {
+      "workflow_id": "finish",
+      "command": "python3 -m examples.media_walk finish"
+    },
+    {
+      "workflow_id": "reset",
+      "command": "python3 -m examples.media_walk reset"
+    },
+    {
+      "workflow_id": "clean-plan",
+      "command": "python3 -m examples.media_walk clean-plan"
+    },
+    {
+      "workflow_id": "clean-commit",
+      "command": "python3 -m examples.media_walk clean-commit"
+    },
+    {
+      "workflow_id": "layout",
+      "command": "python3 -m examples.media_walk layout"
+    },
+    {
+      "workflow_id": "account",
+      "command": "python3 -m examples.media_walk account"
+    },
+    {
+      "workflow_id": "journal",
+      "command": "python3 -m examples.media_walk journal"
+    }
+  ]
+}

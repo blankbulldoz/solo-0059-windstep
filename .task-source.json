@@ -1,0 +1,2390 @@
+{
+  "task_source_schema_version": 1,
+  "cc_feedback_profile": "cc-feedback-2611",
+  "project_domain": "基础设施",
+  "project_subdirection": "存储相关",
+  "supported_task_types": [
+    "功能开发",
+    "功能优化",
+    "质量保障",
+    "技术讨论",
+    "泛Agent需求"
+  ],
+  "type_coverage": {
+    "功能开发": {
+      "status": "supported",
+      "reason": "顺序尾部、逻辑范围、区态、搬迁和物理映射可支撑新增的接纳安排、范围复制、异源布局接管及在线退役。",
+      "source_anchors": [
+        "windstep/allocator.py",
+        "windstep/mapping.py",
+        "windstep/cleaning.py",
+        "windstep/zones.py"
+      ]
+    },
+    "Bugfix": {
+      "status": "no_verified_defect",
+      "reason": "现行生产路径与拒绝路径验证一致，未发现可用于出题的可复现基线契约违例。",
+      "source_anchors": [
+        "windstep/commands.py",
+        "windstep/cleaning.py",
+        "windstep/logical_io.py"
+      ]
+    },
+    "代码重构": {
+      "status": "unsupported",
+      "reason": "当前状态转换、分配、命令事务和映射职责独立，未定出有真实变化压力且能保持外部语义的高难重构。",
+      "source_anchors": [
+        "windstep/commands.py",
+        "windstep/allocator.py",
+        "windstep/mapping.py"
+      ]
+    },
+    "功能优化": {
+      "status": "supported",
+      "reason": "单区计划、盲释放与当前区的明细浏览均为完整入口，可实质扩张各工作流的行为。",
+      "source_anchors": [
+        "windstep/cleaning.py",
+        "windstep/mapping.py",
+        "windstep/inspection.py"
+      ]
+    },
+    "依赖升级与迁移": {
+      "status": "unsupported",
+      "reason": "当前仅单一持久格式与标准库运行时，没有已有旧格式调用方和兼容切换材料。",
+      "source_anchors": [
+        "windstep/schema.py",
+        "windstep/database.py",
+        "windstep/server.py"
+      ]
+    },
+    "质量保障": {
+      "status": "supported",
+      "reason": "现有走查提供直接证据，状态及数据规则支持独立验证空间守恒与跨请求语义。",
+      "source_anchors": [
+        "windstep/media_usage.py",
+        "windstep/logical_io.py",
+        "windstep/allocator.py",
+        "windstep/commands.py"
+      ]
+    },
+    "项目维护": {
+      "status": "unsupported",
+      "reason": "已有启动和命令说明覆盖当前单服务操作，未核实需要独立维护交付的发布或回退材料。",
+      "source_anchors": [
+        "windstep/server.py",
+        "windstep/observations.py",
+        "windstep/journal.py"
+      ]
+    },
+    "技术讨论": {
+      "status": "supported",
+      "reason": "真实开放额度、当前物理布局与单源整理有可以在受限介质上比较的运营选择。",
+      "source_anchors": [
+        "windstep/allocator.py",
+        "windstep/media_usage.py",
+        "windstep/cleaning.py"
+      ]
+    },
+    "问题排查与诊断": {
+      "status": "unsupported",
+      "reason": "当前故障样例均能按公开结构化拒绝原因和已知命令直接解释，未找到同样有代表性的未解释个案。",
+      "source_anchors": [
+        "windstep/errors.py",
+        "windstep/commands.py",
+        "windstep/journal.py"
+      ]
+    },
+    "部署运维": {
+      "status": "unsupported",
+      "reason": "单回环服务和单文件事务介质已有启动重开途径，未找到由真实环境差异驱动的独立困难部署交付。",
+      "source_anchors": [
+        "windstep/server.py",
+        "windstep/database.py"
+      ]
+    },
+    "泛Agent需求": {
+      "status": "supported",
+      "reason": "公开区图与日志可构造有缺口的磨损核验现场，需结合实际写指针、复位代次及搬运回执约束逐区写入量。",
+      "source_anchors": [
+        "windstep/inspection.py",
+        "windstep/media_usage.py",
+        "windstep/maintenance.py",
+        "windstep/journal.py",
+        "windstep/cleaning.py"
+      ]
+    }
+  },
+  "prompt_contract": {
+    "schema_version": 1,
+    "mode": "integrated",
+    "baseline_tier": "deep-task-ready",
+    "generation_scope": {
+      "mode": "all_supported"
+    },
+    "maximum_project_prompts": 10,
+    "minimum_active_prompts": {},
+    "minimum_anchors": {
+      "功能开发": 15,
+      "功能优化": 15,
+      "质量保障": 15,
+      "技术讨论": 15,
+      "泛Agent需求": 15
+    },
+    "capacity_floor": {
+      "modules": 8,
+      "workflows": 10,
+      "mechanisms": 8,
+      "entities": 8,
+      "state_machines": 5,
+      "extension_seams": 12,
+      "tension_points": 10
+    }
+  },
+  "entities": [
+    {
+      "id": "device",
+      "label": "工作区设备",
+      "invariants": [
+        "具名设备持有一套几何、区、映射和命令游标。"
+      ]
+    },
+    {
+      "id": "geom",
+      "label": "区及逻辑几何",
+      "invariants": [
+        "区跨度决定区起址，容量决定可写尾部。"
+      ]
+    },
+    {
+      "id": "zone",
+      "label": "顺序区",
+      "invariants": [
+        "只允许沿本代指针追加。"
+      ]
+    },
+    {
+      "id": "grain",
+      "label": "物理块",
+      "invariants": [
+        "每个块身份绑定区、区代及区内槽。"
+      ]
+    },
+    {
+      "id": "lba-map",
+      "label": "逻辑映射",
+      "invariants": [
+        "一个已映射的逻辑块只指向当前一处物理块。"
+      ]
+    },
+    {
+      "id": "receipt",
+      "label": "命令回执",
+      "invariants": [
+        "审计序号不回绕，语义拒绝有回执。"
+      ]
+    },
+    {
+      "id": "layout",
+      "label": "区图景",
+      "invariants": [
+        "区细节和计量共享同一修订。"
+      ]
+    },
+    {
+      "id": "move-plan",
+      "label": "整理计划",
+      "invariants": [
+        "源区不能是目的区；变更后旧计划不可发布。"
+      ]
+    },
+    {
+      "id": "budget",
+      "label": "额度资源",
+      "invariants": [
+        "开放区是活跃区的子集，空区不占额度。"
+      ]
+    }
+  ],
+  "state_machines": [
+    {
+      "subject": "zone",
+      "states": [
+        "empty",
+        "open",
+        "closed",
+        "finished"
+      ],
+      "transitions": [
+        "empty→open→finished",
+        "open→closed→open",
+        "finished→empty；旧代结清"
+      ]
+    },
+    {
+      "subject": "grain",
+      "states": [
+        "live",
+        "stale",
+        "discarded"
+      ],
+      "transitions": [
+        "追加后有效",
+        "覆盖或释放后陈旧",
+        "复位后清除"
+      ]
+    },
+    {
+      "subject": "lba-map",
+      "states": [
+        "hole",
+        "mapped",
+        "relocated"
+      ],
+      "transitions": [
+        "写入落址",
+        "释放产生空洞",
+        "整理迁移物理位置且保留字节"
+      ]
+    },
+    {
+      "subject": "receipt",
+      "states": [
+        "received",
+        "accepted",
+        "refused"
+      ],
+      "transitions": [
+        "有效命令产生接受回执",
+        "业务拒绝回滚介质并保留拒绝回执"
+      ]
+    },
+    {
+      "subject": "move-plan",
+      "states": [
+        "blocked",
+        "eligible",
+        "stale",
+        "applied"
+      ],
+      "transitions": [
+        "额度阻塞或生成可确认计划",
+        "介质修订变动时计划过期",
+        "计划有效则原子搬迁并复位"
+      ]
+    },
+    {
+      "subject": "budget",
+      "states": [
+        "available",
+        "saturated"
+      ],
+      "transitions": [
+        "打开或重开增加开放区",
+        "关闭减少开放区",
+        "结束释放活跃区名额"
+      ]
+    }
+  ],
+  "capability_families": [
+    {
+      "family": "原子命令",
+      "occupied_by": [
+        "append-receipt"
+      ],
+      "available": true
+    },
+    {
+      "family": "命令回执与审计",
+      "occupied_by": [
+        "audit-cursor"
+      ],
+      "available": true
+    },
+    {
+      "family": "清理与搬迁",
+      "occupied_by": [
+        "relocation-plan",
+        "plan-consistency"
+      ],
+      "available": true
+    },
+    {
+      "family": "空间与几何",
+      "occupied_by": [
+        "device-geometry",
+        "physical-evidence",
+        "net-recovery"
+      ],
+      "available": true
+    },
+    {
+      "family": "选址与分配",
+      "occupied_by": [
+        "priority"
+      ],
+      "available": true
+    },
+    {
+      "family": "逻辑块与映射",
+      "occupied_by": [
+        "protected-reset",
+        "ordered-read",
+        "logical-trim"
+      ],
+      "available": true
+    },
+    {
+      "family": "额度与区寿命",
+      "occupied_by": [
+        "open-budget",
+        "active-budget",
+        "finish-tail",
+        "generation"
+      ],
+      "available": true
+    }
+  ],
+  "extension_seams": [
+    {
+      "id": "device-geometry",
+      "anchor": "windstep/geometry.py#parse",
+      "distinct_outcome": "从外部盘面读取几何时复用真实约束"
+    },
+    {
+      "id": "append-receipt",
+      "anchor": "windstep/logical_io.py#append",
+      "distinct_outcome": "写入预留者可以同时消费几何、额度和续写地址"
+    },
+    {
+      "id": "priority",
+      "anchor": "windstep/allocator.py#_next_zone",
+      "distinct_outcome": "选址策略可在保持介质规则时评估不同负载结果"
+    },
+    {
+      "id": "open-budget",
+      "anchor": "windstep/zones.py#Zone",
+      "distinct_outcome": "关闭决策可成为顺序写接纳时的输入"
+    },
+    {
+      "id": "active-budget",
+      "anchor": "windstep/allocator.py#_next_zone",
+      "distinct_outcome": "当可追加槽仍有但新开受阻时可以评估保留策略"
+    },
+    {
+      "id": "finish-tail",
+      "anchor": "windstep/zones.py#finish",
+      "distinct_outcome": "结束时点可作为盘面预留与恢复设计的条件"
+    },
+    {
+      "id": "generation",
+      "anchor": "windstep/maintenance.py#reset_media",
+      "distinct_outcome": "按代查看同一槽的历史能以区复位边界区分"
+    },
+    {
+      "id": "protected-reset",
+      "anchor": "windstep/maintenance.py#reset_zone",
+      "distinct_outcome": "退役必须先核对实际可见引用"
+    },
+    {
+      "id": "physical-evidence",
+      "anchor": "windstep/inspection.py#inspect",
+      "distinct_outcome": "物理证据可在逐页浏览时跟踪代次和逻辑引用"
+    },
+    {
+      "id": "ordered-read",
+      "anchor": "windstep/logical_io.py#fetch",
+      "distinct_outcome": "复制和外部消费者可引用准确稀疏区间"
+    },
+    {
+      "id": "logical-trim",
+      "anchor": "windstep/mapping.py#trim_range",
+      "distinct_outcome": "条件释放可区分已迁移和重新覆盖的逻辑块"
+    },
+    {
+      "id": "relocation-plan",
+      "anchor": "windstep/cleaning.py#_plan",
+      "distinct_outcome": "多个源区联合规划可消费真实目的容量"
+    },
+    {
+      "id": "net-recovery",
+      "anchor": "windstep/media_usage.py#usage",
+      "distinct_outcome": "空间守恒可以用独立工作量检查作比对"
+    },
+    {
+      "id": "plan-consistency",
+      "anchor": "windstep/cleaning.py#clean",
+      "distinct_outcome": "搬迁可比较一次原子执行和分步阶段的发布规则"
+    },
+    {
+      "id": "audit-cursor",
+      "anchor": "windstep/journal.py#page",
+      "distinct_outcome": "诊断轨迹可在相同盘面版本内区分多次不同尝试"
+    }
+  ],
+  "tension_points": [
+    {
+      "id": "provision",
+      "workflow_id": "provision",
+      "description": "几何容量小于跨度，活跃额度不能小于开放额度",
+      "observable_failure": "活跃额度低于开放额度时拒绝"
+    },
+    {
+      "id": "append",
+      "workflow_id": "append",
+      "description": "开放与活跃额度不同；尾部不足必须换区而且整笔可回滚",
+      "observable_failure": "指定区不足时整笔拒绝，另一开放区沾满额度时拒绝"
+    },
+    {
+      "id": "read",
+      "workflow_id": "read",
+      "description": "空洞与真实全零块必须可区分，跨区读按逻辑顺序",
+      "observable_failure": "越过逻辑末端时拒绝"
+    },
+    {
+      "id": "trim",
+      "workflow_id": "trim",
+      "description": "解除当前映射不移动写指针，旧物理地址保留",
+      "observable_failure": "块数为零或越界时拒绝"
+    },
+    {
+      "id": "close",
+      "workflow_id": "close",
+      "description": "关闭释放开放额度但仍占活跃额度，重开还需额度",
+      "observable_failure": "重复关闭或活跃额度耗尽时拒绝"
+    },
+    {
+      "id": "finish",
+      "workflow_id": "finish",
+      "description": "主动结束丢弃可写尾部但释放活跃额度",
+      "observable_failure": "提前结束后追加到指定区时拒绝"
+    },
+    {
+      "id": "reset",
+      "workflow_id": "reset",
+      "description": "必须先排除现存映射，复位推进代次并释放槽位",
+      "observable_failure": "有效映射在时禁止提前复位"
+    },
+    {
+      "id": "clean-plan",
+      "workflow_id": "clean-plan",
+      "description": "可回收量需扣除为活数据预留的外区目的块",
+      "observable_failure": "源区独占开放额度时指出目标无法获取开放额度"
+    },
+    {
+      "id": "clean-commit",
+      "workflow_id": "clean-commit",
+      "description": "图景过期时拒绝，复制、切换映射和清区使用同一事务",
+      "observable_failure": "介质变化后过期计划拒绝"
+    },
+    {
+      "id": "layout",
+      "workflow_id": "layout",
+      "description": "未写容量、封闭尾部、活动块和陈旧块分别判定",
+      "observable_failure": "范围外区号拒绝"
+    },
+    {
+      "id": "account",
+      "workflow_id": "account",
+      "description": "逻辑用量、被写入槽位和实际可写尾部不同",
+      "observable_failure": "未知查询字段拒绝"
+    },
+    {
+      "id": "journal",
+      "workflow_id": "journal",
+      "description": "拒绝只推进审计序号，介质版本保持原值",
+      "observable_failure": "每页 0 条拒绝"
+    }
+  ],
+  "prompt_anchors": [
+    {
+      "id": "1-device-geometry",
+      "task_type": "功能开发",
+      "subject": "区跨度、容量与逻辑块头",
+      "state": "初态声明",
+      "invariant": "四种边界在创建时校验，介质槽位与逻辑范围独立",
+      "observable": "默认盘面 16 个可追加槽、8 个几何空档",
+      "primary_mechanism": "capacity",
+      "capability_family": "空间与几何",
+      "focus": "几何声明输入",
+      "workflow_ids": [
+        "provision"
+      ],
+      "source_anchors": [
+        "windstep/geometry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/geometry.py"
+        ],
+        "functions": [
+          "parse"
+        ]
+      },
+      "extension_seam_id": "device-geometry"
+    },
+    {
+      "id": "2-device-geometry",
+      "task_type": "功能优化",
+      "subject": "区跨度、容量与逻辑块头",
+      "state": "初态声明",
+      "invariant": "四种边界在创建时校验，介质槽位与逻辑范围独立",
+      "observable": "默认盘面 16 个可追加槽、8 个几何空档",
+      "primary_mechanism": "capacity",
+      "capability_family": "空间与几何",
+      "focus": "创建时几何拒绝的定位",
+      "workflow_ids": [
+        "provision"
+      ],
+      "source_anchors": [
+        "windstep/geometry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/geometry.py"
+        ],
+        "functions": [
+          "parse"
+        ]
+      }
+    },
+    {
+      "id": "3-device-geometry",
+      "task_type": "质量保障",
+      "subject": "区跨度、容量与逻辑块头",
+      "state": "初态声明",
+      "invariant": "四种边界在创建时校验，介质槽位与逻辑范围独立",
+      "observable": "默认盘面 16 个可追加槽、8 个几何空档",
+      "primary_mechanism": "capacity",
+      "capability_family": "空间与几何",
+      "focus": "几何组装约束",
+      "workflow_ids": [
+        "provision"
+      ],
+      "source_anchors": [
+        "windstep/geometry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/geometry.py"
+        ],
+        "functions": [
+          "parse"
+        ]
+      }
+    },
+    {
+      "id": "4-device-geometry",
+      "task_type": "技术讨论",
+      "subject": "区跨度、容量与逻辑块头",
+      "state": "初态声明",
+      "invariant": "四种边界在创建时校验，介质槽位与逻辑范围独立",
+      "observable": "默认盘面 16 个可追加槽、8 个几何空档",
+      "primary_mechanism": "capacity",
+      "capability_family": "空间与几何",
+      "focus": "几何密度对预留比例的影响",
+      "workflow_ids": [
+        "provision"
+      ],
+      "source_anchors": [
+        "windstep/geometry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/geometry.py"
+        ],
+        "functions": [
+          "parse"
+        ]
+      }
+    },
+    {
+      "id": "5-device-geometry",
+      "task_type": "泛Agent需求",
+      "subject": "区跨度、容量与逻辑块头",
+      "state": "初态声明",
+      "invariant": "四种边界在创建时校验，介质槽位与逻辑范围独立",
+      "observable": "默认盘面 16 个可追加槽、8 个几何空档",
+      "primary_mechanism": "capacity",
+      "capability_family": "空间与几何",
+      "focus": "分享一套合法几何",
+      "workflow_ids": [
+        "provision"
+      ],
+      "source_anchors": [
+        "windstep/geometry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/geometry.py"
+        ],
+        "functions": [
+          "parse"
+        ]
+      }
+    },
+    {
+      "id": "1-append-receipt",
+      "task_type": "功能开发",
+      "subject": "多块写入回执",
+      "state": "整笔追加",
+      "invariant": "所有目的地预留成功后才改映射",
+      "observable": "跨区写入落点 0、1、2、3、6",
+      "primary_mechanism": "batch_transaction",
+      "capability_family": "原子命令",
+      "focus": "跨区按预留写",
+      "workflow_ids": [
+        "append"
+      ],
+      "source_anchors": [
+        "windstep/logical_io.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/logical_io.py"
+        ],
+        "functions": [
+          "append"
+        ]
+      },
+      "extension_seam_id": "append-receipt"
+    },
+    {
+      "id": "2-append-receipt",
+      "task_type": "功能优化",
+      "subject": "多块写入回执",
+      "state": "整笔追加",
+      "invariant": "所有目的地预留成功后才改映射",
+      "observable": "跨区写入落点 0、1、2、3、6",
+      "primary_mechanism": "batch_transaction",
+      "capability_family": "原子命令",
+      "focus": "写入后精确区分落点",
+      "workflow_ids": [
+        "append"
+      ],
+      "source_anchors": [
+        "windstep/logical_io.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/logical_io.py"
+        ],
+        "functions": [
+          "append"
+        ]
+      }
+    },
+    {
+      "id": "3-append-receipt",
+      "task_type": "质量保障",
+      "subject": "多块写入回执",
+      "state": "整笔追加",
+      "invariant": "所有目的地预留成功后才改映射",
+      "observable": "跨区写入落点 0、1、2、3、6",
+      "primary_mechanism": "batch_transaction",
+      "capability_family": "原子命令",
+      "focus": "整笔写被撤回时的读回",
+      "workflow_ids": [
+        "append"
+      ],
+      "source_anchors": [
+        "windstep/logical_io.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/logical_io.py"
+        ],
+        "functions": [
+          "append"
+        ]
+      }
+    },
+    {
+      "id": "4-append-receipt",
+      "task_type": "技术讨论",
+      "subject": "多块写入回执",
+      "state": "整笔追加",
+      "invariant": "所有目的地预留成功后才改映射",
+      "observable": "跨区写入落点 0、1、2、3、6",
+      "primary_mechanism": "batch_transaction",
+      "capability_family": "原子命令",
+      "focus": "跨区大写的边界",
+      "workflow_ids": [
+        "append"
+      ],
+      "source_anchors": [
+        "windstep/logical_io.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/logical_io.py"
+        ],
+        "functions": [
+          "append"
+        ]
+      }
+    },
+    {
+      "id": "5-append-receipt",
+      "task_type": "泛Agent需求",
+      "subject": "多块写入回执",
+      "state": "整笔追加",
+      "invariant": "所有目的地预留成功后才改映射",
+      "observable": "跨区写入落点 0、1、2、3、6",
+      "primary_mechanism": "batch_transaction",
+      "capability_family": "原子命令",
+      "focus": "保留跨区地址跳变",
+      "workflow_ids": [
+        "append"
+      ],
+      "source_anchors": [
+        "windstep/logical_io.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/logical_io.py"
+        ],
+        "functions": [
+          "append"
+        ]
+      }
+    },
+    {
+      "id": "1-priority",
+      "task_type": "功能开发",
+      "subject": "有序目的候选",
+      "state": "自动分配",
+      "invariant": "优先已有开放区，再关闭区与空区",
+      "observable": "区变更后后续写路径依优先顺序变化",
+      "primary_mechanism": "policy_rules",
+      "capability_family": "选址与分配",
+      "focus": "新增写入顺序策略",
+      "workflow_ids": [
+        "append"
+      ],
+      "source_anchors": [
+        "windstep/allocator.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/allocator.py"
+        ],
+        "functions": [
+          "_next_zone"
+        ]
+      },
+      "extension_seam_id": "priority"
+    },
+    {
+      "id": "2-priority",
+      "task_type": "功能优化",
+      "subject": "有序目的候选",
+      "state": "自动分配",
+      "invariant": "优先已有开放区，再关闭区与空区",
+      "observable": "区变更后后续写路径依优先顺序变化",
+      "primary_mechanism": "policy_rules",
+      "capability_family": "选址与分配",
+      "focus": "跨区选址时显式选择",
+      "workflow_ids": [
+        "append"
+      ],
+      "source_anchors": [
+        "windstep/allocator.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/allocator.py"
+        ],
+        "functions": [
+          "_next_zone"
+        ]
+      }
+    },
+    {
+      "id": "3-priority",
+      "task_type": "质量保障",
+      "subject": "有序目的候选",
+      "state": "自动分配",
+      "invariant": "优先已有开放区，再关闭区与空区",
+      "observable": "区变更后后续写路径依优先顺序变化",
+      "primary_mechanism": "policy_rules",
+      "capability_family": "选址与分配",
+      "focus": "自动选区优先级独立口径",
+      "workflow_ids": [
+        "append"
+      ],
+      "source_anchors": [
+        "windstep/allocator.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/allocator.py"
+        ],
+        "functions": [
+          "_next_zone"
+        ]
+      }
+    },
+    {
+      "id": "4-priority",
+      "task_type": "技术讨论",
+      "subject": "有序目的候选",
+      "state": "自动分配",
+      "invariant": "优先已有开放区，再关闭区与空区",
+      "observable": "区变更后后续写路径依优先顺序变化",
+      "primary_mechanism": "policy_rules",
+      "capability_family": "选址与分配",
+      "focus": "既有区复用与开放空区",
+      "workflow_ids": [
+        "append"
+      ],
+      "source_anchors": [
+        "windstep/allocator.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/allocator.py"
+        ],
+        "functions": [
+          "_next_zone"
+        ]
+      }
+    },
+    {
+      "id": "5-priority",
+      "task_type": "泛Agent需求",
+      "subject": "有序目的候选",
+      "state": "自动分配",
+      "invariant": "优先已有开放区，再关闭区与空区",
+      "observable": "区变更后后续写路径依优先顺序变化",
+      "primary_mechanism": "policy_rules",
+      "capability_family": "选址与分配",
+      "focus": "复现自动选址顺序",
+      "workflow_ids": [
+        "append"
+      ],
+      "source_anchors": [
+        "windstep/allocator.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/allocator.py"
+        ],
+        "functions": [
+          "_next_zone"
+        ]
+      }
+    },
+    {
+      "id": "1-open-budget",
+      "task_type": "功能开发",
+      "subject": "开闭区资源",
+      "state": "关闭与重开",
+      "invariant": "关闭释放开放席位，重开沿旧指针",
+      "observable": "关闭 0 区后可写 1 区，重开 0 区时落槽 1",
+      "primary_mechanism": "resource_lifecycle",
+      "capability_family": "额度与区寿命",
+      "focus": "主动让出开放资源",
+      "workflow_ids": [
+        "close"
+      ],
+      "source_anchors": [
+        "windstep/zones.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/zones.py"
+        ],
+        "functions": [
+          "Zone"
+        ]
+      },
+      "extension_seam_id": "open-budget"
+    },
+    {
+      "id": "2-open-budget",
+      "task_type": "功能优化",
+      "subject": "开闭区资源",
+      "state": "关闭与重开",
+      "invariant": "关闭释放开放席位，重开沿旧指针",
+      "observable": "关闭 0 区后可写 1 区，重开 0 区时落槽 1",
+      "primary_mechanism": "resource_lifecycle",
+      "capability_family": "额度与区寿命",
+      "focus": "关闭后工作台的可行动作",
+      "workflow_ids": [
+        "close"
+      ],
+      "source_anchors": [
+        "windstep/zones.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/zones.py"
+        ],
+        "functions": [
+          "Zone"
+        ]
+      }
+    },
+    {
+      "id": "3-open-budget",
+      "task_type": "质量保障",
+      "subject": "开闭区资源",
+      "state": "关闭与重开",
+      "invariant": "关闭释放开放席位，重开沿旧指针",
+      "observable": "关闭 0 区后可写 1 区，重开 0 区时落槽 1",
+      "primary_mechanism": "resource_lifecycle",
+      "capability_family": "额度与区寿命",
+      "focus": "关闭与重开保持指针",
+      "workflow_ids": [
+        "close"
+      ],
+      "source_anchors": [
+        "windstep/zones.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/zones.py"
+        ],
+        "functions": [
+          "Zone"
+        ]
+      }
+    },
+    {
+      "id": "4-open-budget",
+      "task_type": "技术讨论",
+      "subject": "开闭区资源",
+      "state": "关闭与重开",
+      "invariant": "关闭释放开放席位，重开沿旧指针",
+      "observable": "关闭 0 区后可写 1 区，重开 0 区时落槽 1",
+      "primary_mechanism": "resource_lifecycle",
+      "capability_family": "额度与区寿命",
+      "focus": "关闭区时点与开放竞争",
+      "workflow_ids": [
+        "close"
+      ],
+      "source_anchors": [
+        "windstep/zones.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/zones.py"
+        ],
+        "functions": [
+          "Zone"
+        ]
+      }
+    },
+    {
+      "id": "5-open-budget",
+      "task_type": "泛Agent需求",
+      "subject": "开闭区资源",
+      "state": "关闭与重开",
+      "invariant": "关闭释放开放席位，重开沿旧指针",
+      "observable": "关闭 0 区后可写 1 区，重开 0 区时落槽 1",
+      "primary_mechanism": "resource_lifecycle",
+      "capability_family": "额度与区寿命",
+      "focus": "保留关闭与重开动作",
+      "workflow_ids": [
+        "close"
+      ],
+      "source_anchors": [
+        "windstep/zones.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/zones.py"
+        ],
+        "functions": [
+          "Zone"
+        ]
+      }
+    },
+    {
+      "id": "1-active-budget",
+      "task_type": "功能开发",
+      "subject": "活跃额度",
+      "state": "多个关闭区",
+      "invariant": "关闭区仍占活跃额度，空区开启需要新槽位",
+      "observable": "返回 active_limit，关闭区仍可重开",
+      "primary_mechanism": "capacity",
+      "capability_family": "额度与区寿命",
+      "focus": "额度下新旧区选择",
+      "workflow_ids": [
+        "close"
+      ],
+      "source_anchors": [
+        "windstep/allocator.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/allocator.py"
+        ],
+        "functions": [
+          "_next_zone"
+        ]
+      },
+      "extension_seam_id": "active-budget"
+    },
+    {
+      "id": "2-active-budget",
+      "task_type": "功能优化",
+      "subject": "活跃额度",
+      "state": "多个关闭区",
+      "invariant": "关闭区仍占活跃额度，空区开启需要新槽位",
+      "observable": "返回 active_limit，关闭区仍可重开",
+      "primary_mechanism": "capacity",
+      "capability_family": "额度与区寿命",
+      "focus": "开放与活跃分组反馈",
+      "workflow_ids": [
+        "close"
+      ],
+      "source_anchors": [
+        "windstep/allocator.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/allocator.py"
+        ],
+        "functions": [
+          "_next_zone"
+        ]
+      }
+    },
+    {
+      "id": "3-active-budget",
+      "task_type": "质量保障",
+      "subject": "活跃额度",
+      "state": "多个关闭区",
+      "invariant": "关闭区仍占活跃额度，空区开启需要新槽位",
+      "observable": "返回 active_limit，关闭区仍可重开",
+      "primary_mechanism": "capacity",
+      "capability_family": "额度与区寿命",
+      "focus": "开放与活跃计数区分",
+      "workflow_ids": [
+        "close"
+      ],
+      "source_anchors": [
+        "windstep/allocator.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/allocator.py"
+        ],
+        "functions": [
+          "_next_zone"
+        ]
+      }
+    },
+    {
+      "id": "4-active-budget",
+      "task_type": "技术讨论",
+      "subject": "活跃额度",
+      "state": "多个关闭区",
+      "invariant": "关闭区仍占活跃额度，空区开启需要新槽位",
+      "observable": "返回 active_limit，关闭区仍可重开",
+      "primary_mechanism": "capacity",
+      "capability_family": "额度与区寿命",
+      "focus": "活跃额度比几何先耗尽",
+      "workflow_ids": [
+        "close"
+      ],
+      "source_anchors": [
+        "windstep/allocator.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/allocator.py"
+        ],
+        "functions": [
+          "_next_zone"
+        ]
+      }
+    },
+    {
+      "id": "5-active-budget",
+      "task_type": "泛Agent需求",
+      "subject": "活跃额度",
+      "state": "多个关闭区",
+      "invariant": "关闭区仍占活跃额度，空区开启需要新槽位",
+      "observable": "返回 active_limit，关闭区仍可重开",
+      "primary_mechanism": "capacity",
+      "capability_family": "额度与区寿命",
+      "focus": "最小可分享活跃耗尽案例",
+      "workflow_ids": [
+        "close"
+      ],
+      "source_anchors": [
+        "windstep/allocator.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/allocator.py"
+        ],
+        "functions": [
+          "_next_zone"
+        ]
+      }
+    },
+    {
+      "id": "1-finish-tail",
+      "task_type": "功能开发",
+      "subject": "不可写尾部",
+      "state": "提前结束",
+      "invariant": "已有块可读，结束区余量放弃且释放额度",
+      "observable": "封闭尾部增 3，活跃区变 0",
+      "primary_mechanism": "state_machine",
+      "capability_family": "额度与区寿命",
+      "focus": "写入预留中的可放弃尾部",
+      "workflow_ids": [
+        "finish"
+      ],
+      "source_anchors": [
+        "windstep/zones.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/zones.py"
+        ],
+        "functions": [
+          "finish"
+        ]
+      },
+      "extension_seam_id": "finish-tail"
+    },
+    {
+      "id": "2-finish-tail",
+      "task_type": "功能优化",
+      "subject": "不可写尾部",
+      "state": "提前结束",
+      "invariant": "已有块可读，结束区余量放弃且释放额度",
+      "observable": "封闭尾部增 3，活跃区变 0",
+      "primary_mechanism": "state_machine",
+      "capability_family": "额度与区寿命",
+      "focus": "结束前动态显示净影响",
+      "workflow_ids": [
+        "finish"
+      ],
+      "source_anchors": [
+        "windstep/zones.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/zones.py"
+        ],
+        "functions": [
+          "finish"
+        ]
+      }
+    },
+    {
+      "id": "3-finish-tail",
+      "task_type": "质量保障",
+      "subject": "不可写尾部",
+      "state": "提前结束",
+      "invariant": "已有块可读，结束区余量放弃且释放额度",
+      "observable": "封闭尾部增 3，活跃区变 0",
+      "primary_mechanism": "state_machine",
+      "capability_family": "额度与区寿命",
+      "focus": "封闭尾部的计量",
+      "workflow_ids": [
+        "finish"
+      ],
+      "source_anchors": [
+        "windstep/zones.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/zones.py"
+        ],
+        "functions": [
+          "finish"
+        ]
+      }
+    },
+    {
+      "id": "4-finish-tail",
+      "task_type": "技术讨论",
+      "subject": "不可写尾部",
+      "state": "提前结束",
+      "invariant": "已有块可读，结束区余量放弃且释放额度",
+      "observable": "封闭尾部增 3，活跃区变 0",
+      "primary_mechanism": "state_machine",
+      "capability_family": "额度与区寿命",
+      "focus": "主动结束的尾部损失",
+      "workflow_ids": [
+        "finish"
+      ],
+      "source_anchors": [
+        "windstep/zones.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/zones.py"
+        ],
+        "functions": [
+          "finish"
+        ]
+      }
+    },
+    {
+      "id": "5-finish-tail",
+      "task_type": "泛Agent需求",
+      "subject": "不可写尾部",
+      "state": "提前结束",
+      "invariant": "已有块可读，结束区余量放弃且释放额度",
+      "observable": "封闭尾部增 3，活跃区变 0",
+      "primary_mechanism": "state_machine",
+      "capability_family": "额度与区寿命",
+      "focus": "保留非满结束的损失",
+      "workflow_ids": [
+        "finish"
+      ],
+      "source_anchors": [
+        "windstep/zones.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/zones.py"
+        ],
+        "functions": [
+          "finish"
+        ]
+      }
+    },
+    {
+      "id": "1-generation",
+      "task_type": "功能开发",
+      "subject": "物理地址身份",
+      "state": "复位与重用",
+      "invariant": "同物理地址在新代次表示不同记录",
+      "observable": "物理地址 0 重用，代次变成 1",
+      "primary_mechanism": "resource_lifecycle",
+      "capability_family": "额度与区寿命",
+      "focus": "来源区代次识别",
+      "workflow_ids": [
+        "reset"
+      ],
+      "source_anchors": [
+        "windstep/maintenance.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/maintenance.py"
+        ],
+        "functions": [
+          "reset_media"
+        ]
+      },
+      "extension_seam_id": "generation"
+    },
+    {
+      "id": "2-generation",
+      "task_type": "功能优化",
+      "subject": "物理地址身份",
+      "state": "复位与重用",
+      "invariant": "同物理地址在新代次表示不同记录",
+      "observable": "物理地址 0 重用，代次变成 1",
+      "primary_mechanism": "resource_lifecycle",
+      "capability_family": "额度与区寿命",
+      "focus": "重用区后的续页代次",
+      "workflow_ids": [
+        "reset"
+      ],
+      "source_anchors": [
+        "windstep/maintenance.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/maintenance.py"
+        ],
+        "functions": [
+          "reset_media"
+        ]
+      }
+    },
+    {
+      "id": "3-generation",
+      "task_type": "质量保障",
+      "subject": "物理地址身份",
+      "state": "复位与重用",
+      "invariant": "同物理地址在新代次表示不同记录",
+      "observable": "物理地址 0 重用，代次变成 1",
+      "primary_mechanism": "resource_lifecycle",
+      "capability_family": "额度与区寿命",
+      "focus": "区地址重用与代次",
+      "workflow_ids": [
+        "reset"
+      ],
+      "source_anchors": [
+        "windstep/maintenance.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/maintenance.py"
+        ],
+        "functions": [
+          "reset_media"
+        ]
+      }
+    },
+    {
+      "id": "4-generation",
+      "task_type": "技术讨论",
+      "subject": "物理地址身份",
+      "state": "复位与重用",
+      "invariant": "同物理地址在新代次表示不同记录",
+      "observable": "物理地址 0 重用，代次变成 1",
+      "primary_mechanism": "resource_lifecycle",
+      "capability_family": "额度与区寿命",
+      "focus": "新旧物理身份的证据价值",
+      "workflow_ids": [
+        "reset"
+      ],
+      "source_anchors": [
+        "windstep/maintenance.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/maintenance.py"
+        ],
+        "functions": [
+          "reset_media"
+        ]
+      }
+    },
+    {
+      "id": "5-generation",
+      "task_type": "泛Agent需求",
+      "subject": "物理地址身份",
+      "state": "复位与重用",
+      "invariant": "同物理地址在新代次表示不同记录",
+      "observable": "物理地址 0 重用，代次变成 1",
+      "primary_mechanism": "resource_lifecycle",
+      "capability_family": "额度与区寿命",
+      "focus": "保留同槽跨代案例",
+      "workflow_ids": [
+        "reset"
+      ],
+      "source_anchors": [
+        "windstep/maintenance.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/maintenance.py"
+        ],
+        "functions": [
+          "reset_media"
+        ]
+      }
+    },
+    {
+      "id": "1-protected-reset",
+      "task_type": "功能开发",
+      "subject": "区生命周期与有效数据",
+      "state": "用户请求复位",
+      "invariant": "仍有逻辑引用则区复位不可执行",
+      "observable": "拒绝 live_data，释放活块才可复位",
+      "primary_mechanism": "delete_removal",
+      "capability_family": "逻辑块与映射",
+      "focus": "退役的复位资格",
+      "workflow_ids": [
+        "reset"
+      ],
+      "source_anchors": [
+        "windstep/maintenance.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/maintenance.py"
+        ],
+        "functions": [
+          "reset_zone"
+        ]
+      },
+      "extension_seam_id": "protected-reset"
+    },
+    {
+      "id": "2-protected-reset",
+      "task_type": "功能优化",
+      "subject": "区生命周期与有效数据",
+      "state": "用户请求复位",
+      "invariant": "仍有逻辑引用则区复位不可执行",
+      "observable": "拒绝 live_data，释放活块才可复位",
+      "primary_mechanism": "delete_removal",
+      "capability_family": "逻辑块与映射",
+      "focus": "受保护的复位流程",
+      "workflow_ids": [
+        "reset"
+      ],
+      "source_anchors": [
+        "windstep/maintenance.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/maintenance.py"
+        ],
+        "functions": [
+          "reset_zone"
+        ]
+      }
+    },
+    {
+      "id": "3-protected-reset",
+      "task_type": "质量保障",
+      "subject": "区生命周期与有效数据",
+      "state": "用户请求复位",
+      "invariant": "仍有逻辑引用则区复位不可执行",
+      "observable": "拒绝 live_data，释放活块才可复位",
+      "primary_mechanism": "delete_removal",
+      "capability_family": "逻辑块与映射",
+      "focus": "活引用拒绝释放整区",
+      "workflow_ids": [
+        "reset"
+      ],
+      "source_anchors": [
+        "windstep/maintenance.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/maintenance.py"
+        ],
+        "functions": [
+          "reset_zone"
+        ]
+      }
+    },
+    {
+      "id": "4-protected-reset",
+      "task_type": "技术讨论",
+      "subject": "区生命周期与有效数据",
+      "state": "用户请求复位",
+      "invariant": "仍有逻辑引用则区复位不可执行",
+      "observable": "拒绝 live_data，释放活块才可复位",
+      "primary_mechanism": "delete_removal",
+      "capability_family": "逻辑块与映射",
+      "focus": "复位前处理数据的限制",
+      "workflow_ids": [
+        "reset"
+      ],
+      "source_anchors": [
+        "windstep/maintenance.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/maintenance.py"
+        ],
+        "functions": [
+          "reset_zone"
+        ]
+      }
+    },
+    {
+      "id": "5-protected-reset",
+      "task_type": "泛Agent需求",
+      "subject": "区生命周期与有效数据",
+      "state": "用户请求复位",
+      "invariant": "仍有逻辑引用则区复位不可执行",
+      "observable": "拒绝 live_data，释放活块才可复位",
+      "primary_mechanism": "delete_removal",
+      "capability_family": "逻辑块与映射",
+      "focus": "保留有效引用时的复位拒绝",
+      "workflow_ids": [
+        "reset"
+      ],
+      "source_anchors": [
+        "windstep/maintenance.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/maintenance.py"
+        ],
+        "functions": [
+          "reset_zone"
+        ]
+      }
+    },
+    {
+      "id": "1-physical-evidence",
+      "task_type": "功能开发",
+      "subject": "物理槽与逻辑引用",
+      "state": "已发生覆盖",
+      "invariant": "旧块保留原逻辑号但失去当前引用",
+      "observable": "区明细槽次序返回陈旧、逻辑 1、逻辑 0",
+      "primary_mechanism": "snapshot_consistency",
+      "capability_family": "空间与几何",
+      "focus": "外部物理布局证明",
+      "workflow_ids": [
+        "layout"
+      ],
+      "source_anchors": [
+        "windstep/inspection.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/inspection.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      },
+      "extension_seam_id": "physical-evidence"
+    },
+    {
+      "id": "2-physical-evidence",
+      "task_type": "功能优化",
+      "subject": "物理槽与逻辑引用",
+      "state": "已发生覆盖",
+      "invariant": "旧块保留原逻辑号但失去当前引用",
+      "observable": "区明细槽次序返回陈旧、逻辑 1、逻辑 0",
+      "primary_mechanism": "snapshot_consistency",
+      "capability_family": "空间与几何",
+      "focus": "分页物理槽次序",
+      "workflow_ids": [
+        "layout"
+      ],
+      "source_anchors": [
+        "windstep/inspection.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/inspection.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      }
+    },
+    {
+      "id": "3-physical-evidence",
+      "task_type": "质量保障",
+      "subject": "物理槽与逻辑引用",
+      "state": "已发生覆盖",
+      "invariant": "旧块保留原逻辑号但失去当前引用",
+      "observable": "区明细槽次序返回陈旧、逻辑 1、逻辑 0",
+      "primary_mechanism": "snapshot_consistency",
+      "capability_family": "空间与几何",
+      "focus": "物理区的当前引用计数",
+      "workflow_ids": [
+        "layout"
+      ],
+      "source_anchors": [
+        "windstep/inspection.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/inspection.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      }
+    },
+    {
+      "id": "4-physical-evidence",
+      "task_type": "技术讨论",
+      "subject": "物理槽与逻辑引用",
+      "state": "已发生覆盖",
+      "invariant": "旧块保留原逻辑号但失去当前引用",
+      "observable": "区明细槽次序返回陈旧、逻辑 1、逻辑 0",
+      "primary_mechanism": "snapshot_consistency",
+      "capability_family": "空间与几何",
+      "focus": "有效与陈旧的局部分布",
+      "workflow_ids": [
+        "layout"
+      ],
+      "source_anchors": [
+        "windstep/inspection.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/inspection.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      }
+    },
+    {
+      "id": "5-physical-evidence",
+      "task_type": "泛Agent需求",
+      "subject": "物理槽与逻辑引用",
+      "state": "已发生覆盖",
+      "invariant": "旧块保留原逻辑号但失去当前引用",
+      "observable": "区明细槽次序返回陈旧、逻辑 1、逻辑 0",
+      "primary_mechanism": "snapshot_consistency",
+      "capability_family": "空间与几何",
+      "focus": "保留覆盖后新旧块证据",
+      "workflow_ids": [
+        "layout"
+      ],
+      "source_anchors": [
+        "windstep/inspection.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/inspection.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      }
+    },
+    {
+      "id": "1-ordered-read",
+      "task_type": "功能开发",
+      "subject": "逻辑块字节",
+      "state": "稀疏映射",
+      "invariant": "按 LBA 顺序并区分空洞和全零",
+      "observable": "同范围同时含 null 与 00000000",
+      "primary_mechanism": "snapshot_consistency",
+      "capability_family": "逻辑块与映射",
+      "focus": "稀疏范围性状",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "windstep/logical_io.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/logical_io.py"
+        ],
+        "functions": [
+          "fetch"
+        ]
+      },
+      "extension_seam_id": "ordered-read"
+    },
+    {
+      "id": "2-ordered-read",
+      "task_type": "功能优化",
+      "subject": "逻辑块字节",
+      "state": "稀疏映射",
+      "invariant": "按 LBA 顺序并区分空洞和全零",
+      "observable": "同范围同时含 null 与 00000000",
+      "primary_mechanism": "snapshot_consistency",
+      "capability_family": "逻辑块与映射",
+      "focus": "稀疏范围读后可核对",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "windstep/logical_io.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/logical_io.py"
+        ],
+        "functions": [
+          "fetch"
+        ]
+      }
+    },
+    {
+      "id": "3-ordered-read",
+      "task_type": "质量保障",
+      "subject": "逻辑块字节",
+      "state": "稀疏映射",
+      "invariant": "按 LBA 顺序并区分空洞和全零",
+      "observable": "同范围同时含 null 与 00000000",
+      "primary_mechanism": "snapshot_consistency",
+      "capability_family": "逻辑块与映射",
+      "focus": "字节与空洞不同",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "windstep/logical_io.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/logical_io.py"
+        ],
+        "functions": [
+          "fetch"
+        ]
+      }
+    },
+    {
+      "id": "4-ordered-read",
+      "task_type": "技术讨论",
+      "subject": "逻辑块字节",
+      "state": "稀疏映射",
+      "invariant": "按 LBA 顺序并区分空洞和全零",
+      "observable": "同范围同时含 null 与 00000000",
+      "primary_mechanism": "snapshot_consistency",
+      "capability_family": "逻辑块与映射",
+      "focus": "以逻辑读取核对重排",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "windstep/logical_io.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/logical_io.py"
+        ],
+        "functions": [
+          "fetch"
+        ]
+      }
+    },
+    {
+      "id": "5-ordered-read",
+      "task_type": "泛Agent需求",
+      "subject": "逻辑块字节",
+      "state": "稀疏映射",
+      "invariant": "按 LBA 顺序并区分空洞和全零",
+      "observable": "同范围同时含 null 与 00000000",
+      "primary_mechanism": "snapshot_consistency",
+      "capability_family": "逻辑块与映射",
+      "focus": "保留零块和空洞的区别",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "windstep/logical_io.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/logical_io.py"
+        ],
+        "functions": [
+          "fetch"
+        ]
+      }
+    },
+    {
+      "id": "1-logical-trim",
+      "task_type": "功能开发",
+      "subject": "修剪范围",
+      "state": "释放逻辑引用",
+      "invariant": "Trim 不改变指针；重复释放不推进介质修订",
+      "observable": "释放地址 1、指针仍为 2、第二次修订不变",
+      "primary_mechanism": "delete_removal",
+      "capability_family": "逻辑块与映射",
+      "focus": "释放段作为逻辑洞",
+      "workflow_ids": [
+        "trim"
+      ],
+      "source_anchors": [
+        "windstep/mapping.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/mapping.py"
+        ],
+        "functions": [
+          "trim_range"
+        ]
+      },
+      "extension_seam_id": "logical-trim"
+    },
+    {
+      "id": "2-logical-trim",
+      "task_type": "功能优化",
+      "subject": "修剪范围",
+      "state": "释放逻辑引用",
+      "invariant": "Trim 不改变指针；重复释放不推进介质修订",
+      "observable": "释放地址 1、指针仍为 2、第二次修订不变",
+      "primary_mechanism": "delete_removal",
+      "capability_family": "逻辑块与映射",
+      "focus": "释放时的有条件可见性",
+      "workflow_ids": [
+        "trim"
+      ],
+      "source_anchors": [
+        "windstep/mapping.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/mapping.py"
+        ],
+        "functions": [
+          "trim_range"
+        ]
+      }
+    },
+    {
+      "id": "3-logical-trim",
+      "task_type": "质量保障",
+      "subject": "修剪范围",
+      "state": "释放逻辑引用",
+      "invariant": "Trim 不改变指针；重复释放不推进介质修订",
+      "observable": "释放地址 1、指针仍为 2、第二次修订不变",
+      "primary_mechanism": "delete_removal",
+      "capability_family": "逻辑块与映射",
+      "focus": "无变化释放不推进修订",
+      "workflow_ids": [
+        "trim"
+      ],
+      "source_anchors": [
+        "windstep/mapping.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/mapping.py"
+        ],
+        "functions": [
+          "trim_range"
+        ]
+      }
+    },
+    {
+      "id": "4-logical-trim",
+      "task_type": "技术讨论",
+      "subject": "修剪范围",
+      "state": "释放逻辑引用",
+      "invariant": "Trim 不改变指针；重复释放不推进介质修订",
+      "observable": "释放地址 1、指针仍为 2、第二次修订不变",
+      "primary_mechanism": "delete_removal",
+      "capability_family": "逻辑块与映射",
+      "focus": "Trim 不回退物理容量",
+      "workflow_ids": [
+        "trim"
+      ],
+      "source_anchors": [
+        "windstep/mapping.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/mapping.py"
+        ],
+        "functions": [
+          "trim_range"
+        ]
+      }
+    },
+    {
+      "id": "5-logical-trim",
+      "task_type": "泛Agent需求",
+      "subject": "修剪范围",
+      "state": "释放逻辑引用",
+      "invariant": "Trim 不改变指针；重复释放不推进介质修订",
+      "observable": "释放地址 1、指针仍为 2、第二次修订不变",
+      "primary_mechanism": "delete_removal",
+      "capability_family": "逻辑块与映射",
+      "focus": "保留释放和不改变修订的证据",
+      "workflow_ids": [
+        "trim"
+      ],
+      "source_anchors": [
+        "windstep/mapping.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/mapping.py"
+        ],
+        "functions": [
+          "trim_range"
+        ]
+      }
+    },
+    {
+      "id": "1-relocation-plan",
+      "task_type": "功能开发",
+      "subject": "搬迁目的地",
+      "state": "计划中排除源区",
+      "invariant": "仍须遵守全设备开放和活跃额度",
+      "observable": "源区开放时在示例被阻塞，结束后搬至位置 6",
+      "primary_mechanism": "capacity",
+      "capability_family": "清理与搬迁",
+      "focus": "排除一个目的区的资源基线",
+      "workflow_ids": [
+        "clean-plan"
+      ],
+      "source_anchors": [
+        "windstep/cleaning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/cleaning.py"
+        ],
+        "functions": [
+          "_plan"
+        ]
+      },
+      "extension_seam_id": "relocation-plan"
+    },
+    {
+      "id": "2-relocation-plan",
+      "task_type": "功能优化",
+      "subject": "搬迁目的地",
+      "state": "计划中排除源区",
+      "invariant": "仍须遵守全设备开放和活跃额度",
+      "observable": "源区开放时在示例被阻塞，结束后搬至位置 6",
+      "primary_mechanism": "capacity",
+      "capability_family": "清理与搬迁",
+      "focus": "联合搬迁预览的竞争",
+      "workflow_ids": [
+        "clean-plan"
+      ],
+      "source_anchors": [
+        "windstep/cleaning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/cleaning.py"
+        ],
+        "functions": [
+          "_plan"
+        ]
+      }
+    },
+    {
+      "id": "3-relocation-plan",
+      "task_type": "质量保障",
+      "subject": "搬迁目的地",
+      "state": "计划中排除源区",
+      "invariant": "仍须遵守全设备开放和活跃额度",
+      "observable": "源区开放时在示例被阻塞，结束后搬至位置 6",
+      "primary_mechanism": "capacity",
+      "capability_family": "清理与搬迁",
+      "focus": "计划使用区外空间",
+      "workflow_ids": [
+        "clean-plan"
+      ],
+      "source_anchors": [
+        "windstep/cleaning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/cleaning.py"
+        ],
+        "functions": [
+          "_plan"
+        ]
+      }
+    },
+    {
+      "id": "4-relocation-plan",
+      "task_type": "技术讨论",
+      "subject": "搬迁目的地",
+      "state": "计划中排除源区",
+      "invariant": "仍须遵守全设备开放和活跃额度",
+      "observable": "源区开放时在示例被阻塞，结束后搬至位置 6",
+      "primary_mechanism": "capacity",
+      "capability_family": "清理与搬迁",
+      "focus": "较少活块仍可能无法搬迁",
+      "workflow_ids": [
+        "clean-plan"
+      ],
+      "source_anchors": [
+        "windstep/cleaning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/cleaning.py"
+        ],
+        "functions": [
+          "_plan"
+        ]
+      }
+    },
+    {
+      "id": "5-relocation-plan",
+      "task_type": "泛Agent需求",
+      "subject": "搬迁目的地",
+      "state": "计划中排除源区",
+      "invariant": "仍须遵守全设备开放和活跃额度",
+      "observable": "源区开放时在示例被阻塞，结束后搬至位置 6",
+      "primary_mechanism": "capacity",
+      "capability_family": "清理与搬迁",
+      "focus": "复现可写尾部仍阻塞的计划",
+      "workflow_ids": [
+        "clean-plan"
+      ],
+      "source_anchors": [
+        "windstep/cleaning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/cleaning.py"
+        ],
+        "functions": [
+          "_plan"
+        ]
+      }
+    },
+    {
+      "id": "1-net-recovery",
+      "task_type": "功能开发",
+      "subject": "尾部分类与净收益",
+      "state": "介质完成提前结束",
+      "invariant": "已写、尾部与几何空档互斥且量可加总",
+      "observable": "2 有效、1 陈旧、12 可追加、1 封闭、8 空档",
+      "primary_mechanism": "capacity",
+      "capability_family": "空间与几何",
+      "focus": "盘面几何统计证据",
+      "workflow_ids": [
+        "account"
+      ],
+      "source_anchors": [
+        "windstep/media_usage.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/media_usage.py"
+        ],
+        "functions": [
+          "usage"
+        ]
+      },
+      "extension_seam_id": "net-recovery"
+    },
+    {
+      "id": "2-net-recovery",
+      "task_type": "功能优化",
+      "subject": "尾部分类与净收益",
+      "state": "介质完成提前结束",
+      "invariant": "已写、尾部与几何空档互斥且量可加总",
+      "observable": "2 有效、1 陈旧、12 可追加、1 封闭、8 空档",
+      "primary_mechanism": "capacity",
+      "capability_family": "空间与几何",
+      "focus": "整理后的净尾部核对",
+      "workflow_ids": [
+        "account"
+      ],
+      "source_anchors": [
+        "windstep/media_usage.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/media_usage.py"
+        ],
+        "functions": [
+          "usage"
+        ]
+      }
+    },
+    {
+      "id": "3-net-recovery",
+      "task_type": "质量保障",
+      "subject": "尾部分类与净收益",
+      "state": "介质完成提前结束",
+      "invariant": "已写、尾部与几何空档互斥且量可加总",
+      "observable": "2 有效、1 陈旧、12 可追加、1 封闭、8 空档",
+      "primary_mechanism": "capacity",
+      "capability_family": "空间与几何",
+      "focus": "物理槽位守恒",
+      "workflow_ids": [
+        "account"
+      ],
+      "source_anchors": [
+        "windstep/media_usage.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/media_usage.py"
+        ],
+        "functions": [
+          "usage"
+        ]
+      }
+    },
+    {
+      "id": "4-net-recovery",
+      "task_type": "技术讨论",
+      "subject": "尾部分类与净收益",
+      "state": "介质完成提前结束",
+      "invariant": "已写、尾部与几何空档互斥且量可加总",
+      "observable": "2 有效、1 陈旧、12 可追加、1 封闭、8 空档",
+      "primary_mechanism": "capacity",
+      "capability_family": "空间与几何",
+      "focus": "净槽位收益与写放大",
+      "workflow_ids": [
+        "account"
+      ],
+      "source_anchors": [
+        "windstep/media_usage.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/media_usage.py"
+        ],
+        "functions": [
+          "usage"
+        ]
+      }
+    },
+    {
+      "id": "5-net-recovery",
+      "task_type": "泛Agent需求",
+      "subject": "尾部分类与净收益",
+      "state": "介质完成提前结束",
+      "invariant": "已写、尾部与几何空档互斥且量可加总",
+      "observable": "2 有效、1 陈旧、12 可追加、1 封闭、8 空档",
+      "primary_mechanism": "capacity",
+      "capability_family": "空间与几何",
+      "focus": "保留槽位分类合计",
+      "workflow_ids": [
+        "account"
+      ],
+      "source_anchors": [
+        "windstep/media_usage.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/media_usage.py"
+        ],
+        "functions": [
+          "usage"
+        ]
+      }
+    },
+    {
+      "id": "1-plan-consistency",
+      "task_type": "功能开发",
+      "subject": "整理预览令牌",
+      "state": "其他写入插入",
+      "invariant": "计划过期不能发布；成功时映射切换和复位同一提交",
+      "observable": "先收到 stale_plan，更新预览后原字节可读",
+      "primary_mechanism": "concurrency",
+      "capability_family": "清理与搬迁",
+      "focus": "跨请求的介质计划承诺",
+      "workflow_ids": [
+        "clean-commit"
+      ],
+      "source_anchors": [
+        "windstep/cleaning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/cleaning.py"
+        ],
+        "functions": [
+          "clean"
+        ]
+      },
+      "extension_seam_id": "plan-consistency"
+    },
+    {
+      "id": "2-plan-consistency",
+      "task_type": "功能优化",
+      "subject": "整理预览令牌",
+      "state": "其他写入插入",
+      "invariant": "计划过期不能发布；成功时映射切换和复位同一提交",
+      "observable": "先收到 stale_plan，更新预览后原字节可读",
+      "primary_mechanism": "concurrency",
+      "capability_family": "清理与搬迁",
+      "focus": "旧预览提交的反馈",
+      "workflow_ids": [
+        "clean-commit"
+      ],
+      "source_anchors": [
+        "windstep/cleaning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/cleaning.py"
+        ],
+        "functions": [
+          "clean"
+        ]
+      }
+    },
+    {
+      "id": "3-plan-consistency",
+      "task_type": "质量保障",
+      "subject": "整理预览令牌",
+      "state": "其他写入插入",
+      "invariant": "计划过期不能发布；成功时映射切换和复位同一提交",
+      "observable": "先收到 stale_plan，更新预览后原字节可读",
+      "primary_mechanism": "concurrency",
+      "capability_family": "清理与搬迁",
+      "focus": "搬迁切换的原子发布",
+      "workflow_ids": [
+        "clean-commit"
+      ],
+      "source_anchors": [
+        "windstep/cleaning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/cleaning.py"
+        ],
+        "functions": [
+          "clean"
+        ]
+      }
+    },
+    {
+      "id": "4-plan-consistency",
+      "task_type": "技术讨论",
+      "subject": "整理预览令牌",
+      "state": "其他写入插入",
+      "invariant": "计划过期不能发布；成功时映射切换和复位同一提交",
+      "observable": "先收到 stale_plan，更新预览后原字节可读",
+      "primary_mechanism": "concurrency",
+      "capability_family": "清理与搬迁",
+      "focus": "复核计划与变更间隔",
+      "workflow_ids": [
+        "clean-commit"
+      ],
+      "source_anchors": [
+        "windstep/cleaning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/cleaning.py"
+        ],
+        "functions": [
+          "clean"
+        ]
+      }
+    },
+    {
+      "id": "5-plan-consistency",
+      "task_type": "泛Agent需求",
+      "subject": "整理预览令牌",
+      "state": "其他写入插入",
+      "invariant": "计划过期不能发布；成功时映射切换和复位同一提交",
+      "observable": "先收到 stale_plan，更新预览后原字节可读",
+      "primary_mechanism": "concurrency",
+      "capability_family": "清理与搬迁",
+      "focus": "保留过期前后的整理因果",
+      "workflow_ids": [
+        "clean-commit"
+      ],
+      "source_anchors": [
+        "windstep/cleaning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/cleaning.py"
+        ],
+        "functions": [
+          "clean"
+        ]
+      }
+    },
+    {
+      "id": "1-audit-cursor",
+      "task_type": "功能开发",
+      "subject": "回执游标",
+      "state": "命令失败或空操作",
+      "invariant": "日志序号前进，介质修订只随有效改变推进",
+      "observable": "接受与拒绝的序号不同，介质修订均为 1",
+      "primary_mechanism": "versioning_audit",
+      "capability_family": "命令回执与审计",
+      "focus": "命令与盘面修订不同的审批输入",
+      "workflow_ids": [
+        "journal"
+      ],
+      "source_anchors": [
+        "windstep/journal.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/journal.py"
+        ],
+        "functions": [
+          "page"
+        ]
+      },
+      "extension_seam_id": "audit-cursor"
+    },
+    {
+      "id": "2-audit-cursor",
+      "task_type": "功能优化",
+      "subject": "回执游标",
+      "state": "命令失败或空操作",
+      "invariant": "日志序号前进，介质修订只随有效改变推进",
+      "observable": "接受与拒绝的序号不同，介质修订均为 1",
+      "primary_mechanism": "versioning_audit",
+      "capability_family": "命令回执与审计",
+      "focus": "现有日志读者的续页边界",
+      "workflow_ids": [
+        "journal"
+      ],
+      "source_anchors": [
+        "windstep/journal.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/journal.py"
+        ],
+        "functions": [
+          "page"
+        ]
+      }
+    },
+    {
+      "id": "3-audit-cursor",
+      "task_type": "质量保障",
+      "subject": "回执游标",
+      "state": "命令失败或空操作",
+      "invariant": "日志序号前进，介质修订只随有效改变推进",
+      "observable": "接受与拒绝的序号不同，介质修订均为 1",
+      "primary_mechanism": "versioning_audit",
+      "capability_family": "命令回执与审计",
+      "focus": "审计游标与拒绝",
+      "workflow_ids": [
+        "journal"
+      ],
+      "source_anchors": [
+        "windstep/journal.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/journal.py"
+        ],
+        "functions": [
+          "page"
+        ]
+      }
+    },
+    {
+      "id": "4-audit-cursor",
+      "task_type": "技术讨论",
+      "subject": "回执游标",
+      "state": "命令失败或空操作",
+      "invariant": "日志序号前进，介质修订只随有效改变推进",
+      "observable": "接受与拒绝的序号不同，介质修订均为 1",
+      "primary_mechanism": "versioning_audit",
+      "capability_family": "命令回执与审计",
+      "focus": "拒绝日志的决策分辨率",
+      "workflow_ids": [
+        "journal"
+      ],
+      "source_anchors": [
+        "windstep/journal.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/journal.py"
+        ],
+        "functions": [
+          "page"
+        ]
+      }
+    },
+    {
+      "id": "5-audit-cursor",
+      "task_type": "泛Agent需求",
+      "subject": "回执游标",
+      "state": "命令失败或空操作",
+      "invariant": "日志序号前进，介质修订只随有效改变推进",
+      "observable": "接受与拒绝的序号不同，介质修订均为 1",
+      "primary_mechanism": "versioning_audit",
+      "capability_family": "命令回执与审计",
+      "focus": "分享可复核的接受拒绝顺序",
+      "workflow_ids": [
+        "journal"
+      ],
+      "source_anchors": [
+        "windstep/journal.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "windstep/journal.py"
+        ],
+        "functions": [
+          "page"
+        ]
+      }
+    }
+  ]
+}

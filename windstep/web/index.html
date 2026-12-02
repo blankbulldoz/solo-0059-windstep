@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>风阶 · 分区块存储</title>
+  <link rel="stylesheet" href="/windstep.css">
+  <script type="module" src="/main.js"></script>
+</head>
+<body>
+  <header class="topline">
+    <div class="brand"><span class="mark" aria-hidden="true">▥</span><div><strong>风阶</strong><span>分区块存储</span></div></div>
+    <div class="device-picker"><label for="device">工作区</label><select id="device"></select><button id="new-device" type="button">创建工作区</button></div>
+  </header>
+  <main>
+    <p id="notice" role="status" aria-live="polite" hidden></p>
+    <section id="setup" class="panel setup" hidden>
+      <h1>创建设备几何</h1>
+      <p>写入和整理将保存在此工作区。可用预设几何开始操作。</p>
+      <form id="geometry-form">
+        <div class="fields geometry-fields">
+          <label>工作区名称<input name="name" value="入门介质" maxlength="32" required></label>
+          <label>区数<input type="number" name="zones" value="4" min="2" max="24" required></label>
+          <label>每区跨度<input type="number" name="span" value="8" min="2" max="256" required></label>
+          <label>每区容量<input type="number" name="capacity" value="6" min="1" max="256" required></label>
+          <label>每块字节数<input type="number" name="block_bytes" value="4" min="4" max="256" required></label>
+          <label>逻辑块总数<input type="number" name="logical_blocks" value="64" min="1" max="65536" required></label>
+          <label>开放区上限<input type="number" name="open_limit" value="1" min="1" max="24" required></label>
+          <label>活跃区上限<input type="number" name="active_limit" value="2" min="1" max="24" required></label>
+        </div>
+        <button class="primary" type="submit">创建设备</button>
+      </form>
+    </section>
+    <div id="workspace" hidden>
+      <div class="workspace-head">
+        <div><div class="subtle" id="geometry-summary"></div><h1 id="device-name"></h1></div>
+        <button type="button" id="refresh">刷新介质</button>
+      </div>
+      <dl id="counts" class="counts"></dl>
+      <div class="columns">
+        <section class="panel zone-board">
+          <div class="panel-head"><h2>物理区图</h2><span id="revision" class="subtle"></span></div>
+          <ul class="legend" aria-label="区图图例"><li class="live">有效</li><li class="stale">陈旧</li><li class="tail">可追加</li><li class="stranded">封闭尾部</li><li class="gap">几何空档</li></ul>
+          <div id="zone-map"></div>
+        </section>
+        <section class="panel zone-detail">
+          <div class="panel-head"><h2 id="zone-title">区明细</h2></div>
+          <p id="zone-summary" class="subtle"></p>
+          <div class="actions" id="zone-actions">
+            <button type="button" data-action="close">关闭</button><button type="button" data-action="finish">结束</button>
+            <button type="button" data-action="reset">复位</button><button type="button" data-action="plan">预览整理</button>
+          </div>
+          <div id="plan-view" class="plan" hidden></div>
+          <div class="table-wrap"><table><thead><tr><th>物理地址</th><th>原逻辑块</th><th>当前引用</th><th>数据</th></tr></thead><tbody id="zone-rows"></tbody></table></div>
+        </section>
+      </div>
+      <div class="columns lower">
+        <section class="panel">
+          <div class="panel-head"><h2>逻辑块操作</h2></div>
+          <form id="io-form">
+            <div class="fields io-fields">
+              <label>起始逻辑块<input name="start" type="number" value="0" min="0" required></label>
+              <label>读取或释放块数<input name="count" type="number" value="4" min="1" max="256"></label>
+              <label>写入目标区<select name="zone" id="pinned-zone"><option value="">自动选区</option></select></label>
+            </div>
+            <label>写入数据（十六进制）<textarea rows="2" name="hex" spellcheck="false"></textarea></label>
+            <div class="actions"><button class="primary" type="submit" value="append">追加写入</button><button type="submit" value="read">读取</button><button type="submit" value="trim">释放范围</button></div>
+          </form>
+          <div id="io-result" class="result" aria-live="polite" hidden></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>命令日志</h2><button id="log-more" type="button">加载后续</button></div>
+          <ol id="log-rows" class="journal"></ol>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
