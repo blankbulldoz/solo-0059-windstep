@@ -32,11 +32,15 @@ def query_args(query):
     args = {}
     try:
         for key, value in parse_qsl(query, strict_parsing=True, max_num_fields=4):
-            if key in args or not DECIMAL.fullmatch(value):
+            if key in args:
                 raise ValueError
-            args[key] = int(value)
+            parts = value.split(',')
+            if not all(DECIMAL.fullmatch(part) for part in parts):
+                raise ValueError
+            values = [int(part) for part in parts]
+            args[key] = values[0] if len(values) == 1 else values
     except ValueError as exc:
-        raise Rejected('query', '查询字段须为不重复的非负整数', 400) from exc
+        raise Rejected('query', '查询字段须为不重复的非负整数或逗号分隔的整数列表', 400) from exc
     return args
 
 

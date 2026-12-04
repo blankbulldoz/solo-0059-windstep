@@ -50,6 +50,14 @@ class Walk:
     def layout(self):
         return self.call('layout')
 
+    def sweep_plan(self, zones, budget, target, status=200):
+        listed = ','.join(str(zone) for zone in zones)
+        return self.call('sweep', query=f'?zones={listed}&budget={budget}&target={target}', status=status)
+
+    def sweep(self, zones, budget, target, token, status=200):
+        body = {'zones': list(zones), 'budget': budget, 'target': target, 'token': token}
+        return self.call('sweep', body=body, status=status)
+
 
 def ensure(condition, evidence):
     if not condition:
@@ -210,9 +218,107 @@ def journal(walk):
     return {'accepted_seq': accepted['seq'], 'refused_seq': final['seq'], 'shared_revision': final['revision']}
 
 
+def preload_contention(walk):
+    walk.write(0, 'aaaa0001aaaa0002aaaa0003aaaa0004', zone=0)
+    walk.call('trim', body={'start': 2, 'count': 2})
+    walk.write(4, 'bbbb0005bbbb0006bbbb0007bbbb0008', zone=1)
+    walk.call('trim', body={'start': 6, 'count': 2})
+    walk.write(8, 'cccc0009cccc000a', zone=2)
+
+
+def sweep_contend(walk):
+    preload_contention(walk)
+    first = walk.call('plan', query='?zone=0')
+    second = walk.call('plan', query='?zone=1')
+    ensure(first['eligible'] and second['eligible'], (first, second))
+    targets = [sorted(move['to']['physical'] for move in plan['moves']) for plan in (first, second)]
+    ensure(targets[0] == targets[1] == [14, 15], targets)
+    short = walk.sweep_plan([0, 1], 4, 5)
+    ensure(not short['eligible'] and short['blocked']['code'] == 'space' and short['net_tail'] == 4, short)
+    plan = walk.sweep_plan([0, 1], 4, 4)
+    ensure(plan['eligible'] and plan['order'] == [0, 1] and plan['moved'] == 4 and plan['net_tail'] == 4, plan)
+    ensure(plan['steps'][1]['moves'][0]['to'] == {'zone': 0, 'generation': 1, 'slot': 0, 'physical': 0}, plan)
+    walk.call('trim', body={'start': 8, 'count': 1})
+    stale = walk.sweep([0, 1], 4, 4, plan['token'], status=409)
+    ensure(stale['code'] == 'stale_plan', stale)
+    fresh = walk.sweep_plan([0, 1], 4, 4)
+    before = walk.layout()
+    applied = walk.sweep([0, 1], 4, 4, fresh['token'])
+    zones = walk.layout()['zones']
+    ensure(applied['revision'] == before['device']['revision'] + 1 and applied['moved'] == 4, applied)
+    ensure(applied['cleaned'] == [{'zone': 0, 'generation': 1}, {'zone': 1, 'generation': 1}], applied)
+    ensure(zones[0]['phase'] == 'open' and zones[0]['pointer'] == 2 and zones[0]['generation'] == 1, zones)
+    ensure(zones[1]['phase'] == 'empty' and zones[2]['phase'] == 'finished', zones)
+    ensure(walk.layout()['totals']['tail'] - before['totals']['tail'] == 4, before)
+    blocks = walk.read(0, 6)['blocks']
+    ensure([block['hex'] for block in blocks] == ['aaaa0001', 'aaaa0002', None, None, 'bbbb0005', 'bbbb0006'], blocks)
+    landed = [(blocks[i]['location']['zone'], blocks[i]['location']['slot'], blocks[i]['location']['generation'])
+              for i in (0, 1, 4, 5)]
+    ensure(landed == [(2, 2, 0), (2, 3, 0), (0, 0, 1), (0, 1, 1)], landed)
+    entries = walk.call('journal', query='?after=0&limit=100')['entries']
+    sweeps = [entry for entry in entries if entry['command'] == 'sweep']
+    ensure([entry['outcome'] for entry in sweeps] == ['refused', 'accepted'], sweeps)
+    ensure(sweeps[0]['details']['code'] == 'stale_plan' and sweeps[1]['revision'] == applied['revision'], sweeps)
+    return {'contended': targets[0], 'order': plan['order'], 'moved': applied['moved'],
+            'net_tail': applied['net_tail'], 'space_blocked': short['blocked']['code'],
+            'stale_rejected': stale['code']}
+
+
+def preload_ordered(walk):
+    walk.write(0, 'a0a00001a0a00002a0a00003a0a00004', zone=0)
+    walk.call('trim', body={'start': 2, 'count': 2})
+    walk.write(4, 'b0b00005b0b00006b0b00007b0b00008', zone=1)
+    walk.call('trim', body={'start': 7, 'count': 1})
+    walk.write(8, 'c0c00009c0c0000a', zone=2)
+    walk.call('trim', body={'start': 9, 'count': 1})
+    walk.call('close', body={'zone': 2})
+    walk.write(10, 'd0d0000bd0d0000cd0d0000dd0d0000e', zone=3)
+    walk.call('trim', body={'start': 10, 'count': 4})
+
+
+def sweep_order(walk):
+    preload_ordered(walk)
+    short = walk.sweep_plan([1, 0], 4, 3)
+    ensure(not short['eligible'] and short['blocked']['code'] == 'move_budget', short)
+    ensure(short['order'] == [0] and short['moved'] == 2 and short['net_tail'] == 2, short)
+    partial = walk.sweep([1, 0], 4, 3, short['token'])
+    view = walk.layout()
+    ensure(partial['cleaned'] == [{'zone': 0, 'generation': 1}] and partial['net_tail'] == 2, partial)
+    ensure(view['zones'][0]['phase'] == 'empty' and view['zones'][1]['live'] == 3, view)
+    ensure([block['location']['zone'] for block in walk.read(0, 2)['blocks']] == [2, 2], view)
+    walk.provision()
+    preload_ordered(walk)
+    plan = walk.sweep_plan([1, 0], 5, 3)
+    ensure(plan['eligible'] and plan['order'] == [0, 1] and plan['moved'] == 5 and plan['net_tail'] == 3, plan)
+    ensure(walk.sweep_plan([0, 1], 5, 3)['order'] == [0, 1], plan)
+    before = walk.layout()
+    applied = walk.sweep([1, 0], 5, 3, plan['token'])
+    after = walk.layout()
+    zones = after['zones']
+    ensure(applied['revision'] == before['device']['revision'] + 1 and applied['moved'] == 5, applied)
+    ensure(zones[0]['phase'] == 'open' and zones[0]['pointer'] == 3 and zones[0]['generation'] == 1, zones)
+    ensure(zones[1]['phase'] == 'empty' and zones[1]['generation'] == 1, zones)
+    ensure(after['totals']['tail'] - before['totals']['tail'] == 3, after)
+    blocks = walk.read(0, 7)['blocks']
+    ensure([block['hex'] for block in blocks] ==
+           ['a0a00001', 'a0a00002', None, None, 'b0b00005', 'b0b00006', 'b0b00007'], blocks)
+    landed = [(blocks[i]['location']['zone'], blocks[i]['location']['slot'], blocks[i]['location']['generation'])
+              for i in (0, 1, 4, 5, 6)]
+    ensure(landed == [(2, 2, 0), (2, 3, 0), (0, 0, 1), (0, 1, 1), (0, 2, 1)], landed)
+    capped = walk.sweep_plan([0], 5, 1)
+    ensure(not capped['eligible'] and capped['blocked']['code'] == 'quota' and capped['order'] == [], capped)
+    entries = walk.call('journal', query='?after=0&limit=100')['entries']
+    sweeps = [entry for entry in entries if entry['command'] == 'sweep' and entry['outcome'] == 'accepted']
+    ensure(len(sweeps) == 1 and sweeps[0]['revision'] == applied['revision'], sweeps)
+    return {'budget_blocked': short['blocked']['code'], 'partial': partial['cleaned'],
+            'order': plan['order'], 'moved': applied['moved'], 'net_tail': applied['net_tail'],
+            'quota_blocked': capped['blocked']['code']}
+
+
 WALKS = {'provision': provision, 'append': append, 'read': read, 'trim': trim, 'close': close,
          'finish': finish, 'reset': reset, 'clean-plan': clean_plan, 'clean-commit': clean_commit,
-         'layout': layout, 'account': account, 'journal': journal}
+         'layout': layout, 'account': account, 'journal': journal,
+         'sweep-contend': sweep_contend, 'sweep-order': sweep_order}
 
 
 def run(name):

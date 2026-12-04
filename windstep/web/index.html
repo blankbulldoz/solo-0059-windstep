@@ -72,6 +72,18 @@
           <div class="panel-head"><h2>命令日志</h2><button id="log-more" type="button">加载后续</button></div>
           <ol id="log-rows" class="journal"></ol>
         </section>
+        <section class="panel sweep-panel">
+          <div class="panel-head"><h2>窗口整理</h2><span class="subtle">一次预览并确认一组候选区</span></div>
+          <form id="sweep-form">
+            <div class="fields io-fields">
+              <label>候选区（逗号分隔）<input name="zones" value="0,1" spellcheck="false" required></label>
+              <label>最多搬运（块）<input name="budget" type="number" value="8" min="1" max="4096" required></label>
+              <label>净增目标（槽）<input name="target" type="number" value="1" min="1" max="4096" required></label>
+            </div>
+            <div class="actions"><button class="primary" type="submit">预览窗口整理</button></div>
+          </form>
+          <div id="sweep-result" class="result" aria-live="polite" hidden></div>
+        </section>
       </div>
     </div>
   </main>

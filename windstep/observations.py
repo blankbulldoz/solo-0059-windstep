@@ -5,6 +5,7 @@ from .errors import Rejected
 from .inspection import inspect
 from .journal import page
 from .logical_io import fetch
+from .sweep import preview as sweep_preview
 from .inputs import parameters
 
 
@@ -25,6 +26,9 @@ def observe(db, device_id, action, args):
             return inspect(conn, device, args['zone'])
         if action == 'plan':
             return preview(conn, device, args)
+        if action == 'sweep':
+            parameters(args, ('zones', 'budget', 'target'))
+            return sweep_preview(conn, device, args)
         if action == 'journal':
             parameters(args, (), ('after', 'limit'))
             return page(conn, device, args.get('after', 0), args.get('limit', 40))

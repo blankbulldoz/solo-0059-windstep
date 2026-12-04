@@ -35,6 +35,8 @@ python3 -m windstep
 | `GET zone` | `zone` | 物理块、当前逻辑引用和区代次 |
 | `GET plan` | `zone` | 单区整理可行性、搬运表和确认令牌 |
 | `POST clean` | `zone`、`token` | 搬运数、净可追加槽变化、源区新代次 |
+| `GET sweep` | `zones`、`budget`、`target` | 候选区整理次序、实际搬运数、净增量和确认令牌；达不到目标时给出可达部分与卡点 |
+| `POST sweep` | `zones`、`budget`、`target`、`token` | 本次实际搬运数、净可追加槽变化、各区新代次 |
 | `GET journal` | 可选 `after`、`limit` | 按序返回操作回执和下一游标 |
 
 `POST` 请求体须为 JSON。创建设备接收 `name` 和 `geometry`。几何需提供 `zones`、`span`、`capacity`、`block_bytes`、`logical_blocks`、`open_limit` 和 `active_limit`。变更请求回执含 `revision` 和 `seq`。设备内已接收但被拒绝的命令也保留在日志。读取结果用 `hex: null` 表示空洞。

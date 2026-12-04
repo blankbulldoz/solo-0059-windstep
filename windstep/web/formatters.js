@@ -1,7 +1,7 @@
 export const phaseName = { empty: '空区', open: '开放', closed: '关闭', finished: '已结束' };
 export const commandName = {
   provision: '创建设备', append: '追加写入', trim: '释放范围', close: '关闭区',
-  finish: '结束区', reset: '复位区', clean: '执行整理',
+  finish: '结束区', reset: '复位区', clean: '执行整理', sweep: '窗口整理',
 };
 
 export function node(tag, text, className) {

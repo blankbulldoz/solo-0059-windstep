@@ -46,6 +46,7 @@ h2{font-size:18px}
 .actions{flex-wrap:wrap;margin:10px 0}
 .table-wrap{overflow:auto;max-height:290px}
 .plan,.result{background:#eff5f0;border:1px solid var(--line);border-radius:6px;padding:10px;margin:9px 0;overflow:auto}
+.sweep-panel{grid-column:1/-1}
 .plan ol,.result ul{margin:6px 0;padding-left:22px;max-height:155px;overflow:auto}
 table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
 th,td{padding:6px 7px;border-bottom:1px solid #e8eee9;text-align:left;white-space:nowrap}
