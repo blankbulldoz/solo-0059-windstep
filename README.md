@@ -46,4 +46,13 @@ python3 -m compileall -q windstep examples
 python3 -m examples.media_walk
 ```
 
+独立验收（真实 HTTP 入口 + 第二实现模型，含可重放轨迹）：
+
+```sh
+python3 -m verification all --output verify.json
+python3 -m verification --replay verify.json --branch closed
+```
+
+细节见 `verification/README.md`。
+
 样例用独立临时介质启动服务，经 HTTP 读取数据和确认结果，并覆盖服务重启。工作流名称见 `.project-runtime.json`。自动化测试套件暂缓。
