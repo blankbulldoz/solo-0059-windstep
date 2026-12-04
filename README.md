@@ -39,6 +39,21 @@ python3 -m windstep
 
 `POST` 请求体须为 JSON。创建设备接收 `name` 和 `geometry`。几何需提供 `zones`、`span`、`capacity`、`block_bytes`、`logical_blocks`、`open_limit` 和 `active_limit`。变更请求回执含 `revision` 和 `seq`。设备内已接收但被拒绝的命令也保留在日志。读取结果用 `hex: null` 表示空洞。
 
+## 异源介质接管
+
+旧模拟器导出的顺序介质按帧流式接管，入口前缀 `/api/windstep/takeover/`，全部为 `POST` JSON。接管机同一时刻只保留一个暂存会话，新 `begin` 立即覆盖旧会话，断线只能从头重传。整份样本在最后 `finish` 时统一校验，通过后才在一次 SQLite 写事务里落盘并出现在设备列表；任何失败或 `abort` 都会丢弃暂存，设备列表与持久介质均无残留。
+
+| 帧与入口 | 输入 | 说明 |
+| --- | --- | --- |
+| `begin` | `name`、`geometry` | 声明设备名与几何，返回会话 `token`，暂存期设备不可见 |
+| `header` | `token`、`zone`、`generation`、`pointer`、`phase` | 逐区区头，每区恰好一帧 |
+| `block` | `token`、`physical`、`hex` | 按物理地址严格递增的已落盘块，单块大小等于几何块字节 |
+| `reference` | `token`、`logical`、`physical` | 当前逻辑地址到物理地址的引用，同一逻辑地址仅一条 |
+| `finish` | `token` | 整体校验并原子落盘，返回新设备描述 |
+| `abort` | `token` | 放弃本次传输，清空暂存 |
+
+校验覆盖几何空档（块帧与引用帧均拒绝）、块序列与各区写指针一致、区态与指针自洽、引用必须指向已发送块且不越界。样本由 `python3 -m examples.legacy_sample` 生成到 `examples/takeover/`：好样本含提前结束尾部、同逻辑地址的多个旧块及指向较早块的当前引用；坏样本仅把最后一条引用改指几何空档。
+
 ## 工作流验证
 
 ```sh

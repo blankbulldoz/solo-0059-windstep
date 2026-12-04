@@ -7,6 +7,8 @@ from .errors import Rejected
 PREFIX = '/api/windstep'
 DEVICE_ID = re.compile(r'[0-9a-f]{32}\Z')
 DECIMAL = re.compile(r'[0-9]{1,19}\Z')
+TAKEOVER_MARK = '@takeover'
+TAKEOVER_ACTIONS = frozenset(('begin', 'header', 'block', 'reference', 'finish', 'abort'))
 
 
 def route(target):
@@ -20,6 +22,13 @@ def route(target):
         if url.query:
             raise Rejected('query', '此入口不接受查询字段', 400)
         return None, None, {}
+    if url.path.startswith(PREFIX + '/takeover/'):
+        if url.query:
+            raise Rejected('query', '此入口不接受查询字段', 400)
+        action = url.path[len(PREFIX + '/takeover/'):]
+        if action not in TAKEOVER_ACTIONS:
+            raise Rejected('route', '接管入口不存在', 404)
+        return TAKEOVER_MARK, action, {}
     if not url.path.startswith(PREFIX + '/devices/'):
         raise Rejected('route', '路径不存在', 404)
     parts = url.path[len(PREFIX + '/devices/'):].split('/')

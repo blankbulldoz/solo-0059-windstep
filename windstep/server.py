@@ -4,12 +4,14 @@ from pathlib import Path
 import sqlite3
 from .database import Database
 from .http_surface import Handler
+from .takeover import TakeoverRegistry
 
 
 def make_server(path, port):
     database = Database(path)
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     server.database = database
+    server.takeovers = TakeoverRegistry()
     return server
 
 

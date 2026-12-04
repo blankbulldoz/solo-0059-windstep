@@ -6,7 +6,7 @@ from .commands import apply, create
 from .devices import list_devices
 from .errors import Rejected
 from .observations import observe
-from .protocol import PREFIX, read_json, route
+from .protocol import PREFIX, TAKEOVER_MARK, read_json, route
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -44,8 +44,27 @@ class Handler(BaseHTTPRequestHandler):
                 if args:
                     raise Rejected('query', '写入须在 JSON 请求体提供字段', 400)
                 payload = read_json(self)
-                status, result = apply(db, device, action, payload) if device else (201, create(db, payload))
+                if device == TAKEOVER_MARK:
+                    registry = self.server.takeovers
+                    if action == 'begin':
+                        status, result = 201, registry.begin(payload)
+                    elif action == 'finish':
+                        status, result = 201, registry.finish(db, payload)
+                    elif action == 'abort':
+                        status, result = 200, registry.abort(payload)
+                    elif action == 'header':
+                        status, result = 200, registry.header(payload)
+                    elif action == 'block':
+                        status, result = 200, registry.block(payload)
+                    else:
+                        status, result = 200, registry.reference(payload)
+                elif device:
+                    status, result = apply(db, device, action, payload)
+                else:
+                    status, result = 201, create(db, payload)
             elif device:
+                if device == TAKEOVER_MARK:
+                    raise Rejected('route', '接管入口仅接受 POST', 405)
                 status, result = 200, observe(db, device, action, args)
             else:
                 with db.session() as conn:

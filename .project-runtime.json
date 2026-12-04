@@ -57,6 +57,14 @@
     {
       "workflow_id": "journal",
       "command": "python3 -m examples.media_walk journal"
+    },
+    {
+      "workflow_id": "takeover-good",
+      "command": "python3 -m examples.takeover_walk good"
+    },
+    {
+      "workflow_id": "takeover-bad",
+      "command": "python3 -m examples.takeover_walk bad"
     }
   ]
 }

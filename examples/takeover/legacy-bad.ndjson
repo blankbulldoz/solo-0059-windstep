@@ -1,0 +1,16 @@
+{"frame": "begin", "name": "旧顺序介质-空档坏样本", "geometry": {"zones": 4, "span": 6, "capacity": 4, "block_bytes": 4, "logical_blocks": 48, "open_limit": 1, "active_limit": 2}}
+{"frame": "header", "zone": 0, "generation": 0, "pointer": 3, "phase": "finished"}
+{"frame": "block", "physical": 0, "hex": "10000001"}
+{"frame": "block", "physical": 1, "hex": "00000000"}
+{"frame": "block", "physical": 2, "hex": "33330002"}
+{"frame": "header", "zone": 1, "generation": 1, "pointer": 3, "phase": "closed"}
+{"frame": "block", "physical": 6, "hex": "21000001"}
+{"frame": "block", "physical": 7, "hex": "22000002"}
+{"frame": "block", "physical": 8, "hex": "33330009"}
+{"frame": "header", "zone": 2, "generation": 0, "pointer": 1, "phase": "open"}
+{"frame": "block", "physical": 12, "hex": "a0000000"}
+{"frame": "header", "zone": 3, "generation": 0, "pointer": 0, "phase": "empty"}
+{"frame": "reference", "logical": 0, "physical": 12}
+{"frame": "reference", "logical": 1, "physical": 6}
+{"frame": "reference", "logical": 2, "physical": 7}
+{"frame": "reference", "logical": 3, "physical": 23}
