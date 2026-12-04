@@ -5,11 +5,12 @@ from .zones import Phase
 
 
 class Allocator:
-    def __init__(self, geometry, zones, excluded=(), pinned=None):
+    def __init__(self, geometry, zones, excluded=(), pinned=None, allow_retiring=False):
         self.geometry = geometry
         self.zones = [replace(zone) for zone in zones]
         self.excluded = set(excluded)
         self.pinned = pinned
+        self.allow_retiring = allow_retiring
 
     def reserve(self, count):
         locations = []
@@ -20,6 +21,7 @@ class Allocator:
 
     def _next_zone(self):
         candidates = [zone for zone in self.zones if zone.index not in self.excluded
+                      and (self.allow_retiring or not zone.retiring)
                       and (self.pinned is None or zone.index == self.pinned)
                       and zone.tail(self.geometry)]
         if not candidates:

@@ -49,7 +49,10 @@
           <div class="actions" id="zone-actions">
             <button type="button" data-action="close">关闭</button><button type="button" data-action="finish">结束</button>
             <button type="button" data-action="reset">复位</button><button type="button" data-action="plan">预览整理</button>
+            <button type="button" data-action="retire">推进退役</button><button type="button" data-action="release">退出退役</button>
           </div>
+          <div class="budget"><label>本次搬迁块数<input id="retire-budget" type="number" value="1" min="1" max="256" required></label></div>
+          <div id="retire-view" class="plan" hidden></div>
           <div id="plan-view" class="plan" hidden></div>
           <div class="table-wrap"><table><thead><tr><th>物理地址</th><th>原逻辑块</th><th>当前引用</th><th>数据</th></tr></thead><tbody id="zone-rows"></tbody></table></div>
         </section>

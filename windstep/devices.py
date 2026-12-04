@@ -24,7 +24,7 @@ def provision(conn, raw):
     device = Device(uuid4().hex, name, geometry, 0)
     conn.execute('INSERT INTO devices(id, name, geometry) VALUES (?, ?, ?)',
                  (device.id, name, json.dumps(geometry.describe())))
-    conn.executemany('INSERT INTO zones VALUES (?, ?, 0, 0, ?)',
+    conn.executemany('INSERT INTO zones(device, zone, generation, pointer, phase) VALUES (?, ?, 0, 0, ?)',
                      ((device.id, index, 'empty') for index in range(geometry.zones)))
     return device
 

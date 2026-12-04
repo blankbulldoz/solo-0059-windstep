@@ -37,6 +37,8 @@ python3 -m windstep
 | `POST clean` | `zone`、`token` | 搬运数、净可追加槽变化、源区新代次 |
 | `GET journal` | 可选 `after`、`limit` | 按序返回操作回执和下一游标 |
 
+退役作业允许调用方每次给出块数预算，只搬预算内仍有效的逻辑块，按源区槽位推进游标；再次调用同一区即接续该作业，重启后同样可从介质文件续接。开始退役的区不再参与普通写入选址，`release` 可让它恢复资格。两次推进之间，业务覆盖同一逻辑块会随新引用，释放原槽会改变剩余量与陈旧计数；`remaining` 是游标之后仍有效的块，`stale_copies` 是已搬副本后来被覆盖或释放的数量。目的区暂时不可写时作业停在当前槽并回报原因，留到最后的有效块仍会给下次机会。作业搬运完全部有效块后自行复位该区并推进代次，此时 `safe_to_reset` 为真。删除或释放的旧槽计入区陈旧，覆盖后不再使用。
+
 `POST` 请求体须为 JSON。创建设备接收 `name` 和 `geometry`。几何需提供 `zones`、`span`、`capacity`、`block_bytes`、`logical_blocks`、`open_limit` 和 `active_limit`。变更请求回执含 `revision` 和 `seq`。设备内已接收但被拒绝的命令也保留在日志。读取结果用 `hex: null` 表示空洞。
 
 ## 工作流验证
@@ -45,5 +47,7 @@ python3 -m windstep
 python3 -m compileall -q windstep examples
 python3 -m examples.media_walk
 ```
+
+`retire-start`、`retire-pause`、`retire-near-full` 覆盖按预算推进、覆盖与释放插入、目的地不可写时停下、重启续接以及可安全复位。
 
 样例用独立临时介质启动服务，经 HTTP 读取数据和确认结果，并覆盖服务重启。工作流名称见 `.project-runtime.json`。自动化测试套件暂缓。

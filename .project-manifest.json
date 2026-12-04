@@ -17,7 +17,8 @@
       "提交区整理，计划、介质与映射共同决定发布状态",
       "查看介质区与物理块，区图景合并介质块与当前映射",
       "核对设备空间，设备几何、区状态与现存映射联合计量",
-      "按游标查操作记录，命令日志结合操作作用域和设备修订边界"
+      "按游标查操作记录，命令日志结合操作作用域和设备修订边界",
+      "按块数预算推进在线退役，覆盖与释放插入后续接并最终安全复位"
     ]
   },
   "modules": [
@@ -120,6 +121,15 @@
       "paths": [
         "windstep/commands.py",
         "windstep/journal.py"
+      ]
+    },
+    {
+      "id": "retirement",
+      "name": "在线退役",
+      "responsibility": "块数预算推进、游标续接、副本陈旧计数与安全复位",
+      "consumers": "工作台、日志和维护",
+      "paths": [
+        "windstep/retirement.py"
       ]
     }
   ],
@@ -360,6 +370,30 @@
         "registry",
         "commands",
         "tape"
+      ]
+    },
+    {
+      "id": "retire",
+      "name": "按预算推进区退役",
+      "entry": "POST /devices/{id}/retire 与 POST /devices/{id}/release",
+      "success": "按预算逐块搬迁、重启续接，搬尽后复位并推进代次",
+      "failure": "目的区不可写时停在当前槽并回报原因；区内有效数据在时拒绝复位",
+      "verification": "python3 -m examples.media_walk retire-start",
+      "steps": [
+        "开始退役的区退出普通写入选址",
+        "覆盖与释放随当前引用改变剩余与陈旧副本",
+        "目的地暂时不可写时停下，重启后接续同一作业"
+      ],
+      "module_ids": [
+        "transport",
+        "registry",
+        "retirement",
+        "allocation",
+        "logical",
+        "zone-state",
+        "tape",
+        "commands",
+        "evidence"
       ]
     }
   ],

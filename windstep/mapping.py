@@ -22,7 +22,7 @@ def trim_range(conn, device, logical):
 
 
 def live_grains(conn, device, zone):
-    return list(conn.execute('''SELECT logical, slot, bytes FROM logical_map
-                JOIN grains USING(device, zone, generation, slot)
-                WHERE device=? AND zone=? AND generation=? ORDER BY slot''',
+    return list(conn.execute('''SELECT m.logical AS identity, g.first_logical, g.slot, g.bytes FROM logical_map m
+                JOIN grains g USING(device, zone, generation, slot)
+                WHERE m.device=? AND zone=? AND generation=? ORDER BY g.slot''',
                 (device.id, zone.index, zone.generation)))

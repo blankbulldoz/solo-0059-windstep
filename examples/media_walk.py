@@ -13,6 +13,8 @@ from windstep.server import make_server
 
 GEOMETRY = {'zones': 4, 'span': 6, 'capacity': 4, 'block_bytes': 4,
             'logical_blocks': 48, 'open_limit': 1, 'active_limit': 2}
+NEAR_FULL = {'zones': 2, 'span': 2, 'capacity': 2, 'block_bytes': 4,
+             'logical_blocks': 8, 'open_limit': 1, 'active_limit': 1}
 
 
 class Walk:
@@ -50,10 +52,17 @@ class Walk:
     def layout(self):
         return self.call('layout')
 
+    def retire(self, zone, budget, status=200):
+        return self.call('retire', body={'zone': zone, 'budget': budget}, status=status)
+
 
 def ensure(condition, evidence):
     if not condition:
         raise AssertionError(evidence)
+
+
+def every(rows, key, value):
+    return all(row[key] == value for row in rows)
 
 
 @contextmanager
@@ -145,6 +154,100 @@ def reset(walk):
     return {'reused_physical': spot['physical'], 'generation': spot['generation']}
 
 
+def preload_retirement(walk):
+    walk.write(0, '01020304', zone=0)
+    walk.write(1, '05060708', zone=0)
+    walk.write(2, '090a0b0c', zone=0)
+    walk.call('close', body={'zone': 0})
+    walk.write(8, '21222324', zone=1)
+    walk.call('finish', body={'zone': 1})
+    walk.write(9, '31323334', zone=2)
+    walk.call('finish', body={'zone': 2})
+
+
+def retire_start(walk):
+    preload_retirement(walk)
+    opening = walk.call('zone', query='?zone=0')
+    first = walk.retire(0, 1)
+    second = walk.retire(0, 1)
+    pinned = walk.write(9, '31323334', zone=0, status=409)
+    auto = walk.write(10, '41424344')
+    retired = walk.layout()['zones'][0]['retirement']
+    ensure(opening['zone']['pointer'] == 3 and not first['resumed'] and second['resumed'], second)
+    ensure(first['moved'] == 1 and second['moved'] == 1 and retired['cursor'] == 2, retired)
+    ensure(retired['phase'] == 'closed' and retired['remaining'] == 1 and retired['copied'] == 2, retired)
+    ensure(retired['stale'] == 2 and pinned['code'] == 'retiring', pinned)
+    ensure(auto['blocks'][0]['zone'] == 3, auto)
+    return {'cursor': retired['cursor'], 'remaining': retired['remaining'], 'pinned': pinned['code'],
+            'phase_after_close': retired['phase'], 'auto_zone': auto['blocks'][0]['zone']}
+
+
+def advance_after_restart(walk):
+    run = walk.retire(0, 1)
+    saved = walk.read(0, 3)['blocks']
+    tail = walk.layout()['zones'][0]
+    ensure(run['resumed'] and run['cursor'] == 3 and run['completed'], run)
+    ensure([block['hex'] for block in saved] == ['01020304', '05060708', '090a0b0c'], saved)
+    ensure(tail['phase'] == 'empty' and tail['generation'] == 1, tail)
+    return {'cursor': run['cursor'], 'completed': run['completed'], 'generation': tail['generation']}
+
+
+retire_start.after_restart = advance_after_restart
+
+
+def retire_pause(walk):
+    preload_retirement(walk)
+    first = walk.retire(0, 1)
+    walk.write(0, '01020304')
+    held = walk.layout()['zones'][0]['retirement']
+    blocked = walk.call('reset', body={'zone': 0}, status=409)
+    walk.call('trim', body={'start': 1, 'count': 1})
+    paused = walk.layout()['zones'][0]['retirement']
+    sweep = walk.retire(0, 1)
+    tail = walk.call('zone', query='?zone=0')['zone']
+    contents = [block['hex'] for block in walk.read(0, 2)['blocks']]
+    ensure(first['moved'] == 1 and held['remaining'] == 2 and held['stale'] == 1, held)
+    ensure(held['stale_copies'] == 1 and paused['remaining'] == 1, paused)
+    ensure(blocked['code'] == 'retiring', blocked)
+    ensure(sweep['completed'], sweep)
+    ensure(contents == ['01020304', None] and tail['phase'] == 'empty' and tail['generation'] == 1, tail)
+    return {'remaining_at_pause': held['remaining'], 'stale_copies': held['stale_copies'],
+            'remaining_after_release': paused['remaining'], 'blocked_reset': blocked['code'],
+            'completed': sweep['completed']}
+
+
+def retire_near_full(walk):
+    walk.provision(geometry=NEAR_FULL)
+    walk.write(0, '01020304', zone=0)
+    walk.write(1, '05060708', zone=0)
+    walk.write(2, '1112131415161718', zone=1)
+    first = walk.retire(0, 1)
+    held = walk.layout()['zones'][0]['retirement']
+    pinned = walk.write(1, '91929394', zone=0, status=409)
+    reset = walk.call('reset', body={'zone': 0}, status=409)
+    ensure(first['stopped'] == 'no_tail' and first['moved'] == 0, first)
+    ensure(held['remaining'] == 2 and not held['safe_to_reset'], held)
+    ensure(pinned['code'] == 'retiring' and reset['code'] == 'retiring', reset)
+    return {'stopped': first['stopped'], 'remaining_at_stop': held['remaining'],
+            'pinned': pinned['code'], 'blocked_reset': reset['code']}
+
+
+def resume_near_full(walk):
+    walk.call('trim', body={'start': 2, 'count': 2})
+    walk.call('reset', body={'zone': 1})
+    run = walk.retire(0, 2)
+    told = walk.read(0, 2)['blocks']
+    tail = walk.layout()['zones'][0]
+    ensure(run['resumed'] and run['moved'] == 2 and run['completed'], run)
+    ensure([block['hex'] for block in told] == ['01020304', '05060708'], told)
+    ensure(tail['phase'] == 'empty' and tail['generation'] == 1 and tail['tail'] == 2, tail)
+    return {'resumed': run['resumed'], 'completed': run['completed'], 'generation': tail['generation'],
+            'reused_tail': tail['tail']}
+
+
+retire_near_full.after_restart = resume_near_full
+
+
 def preload_cleaning(walk):
     walk.write(0, '0102030400000000')
     walk.write(0, '05060708')
@@ -212,7 +315,9 @@ def journal(walk):
 
 WALKS = {'provision': provision, 'append': append, 'read': read, 'trim': trim, 'close': close,
          'finish': finish, 'reset': reset, 'clean-plan': clean_plan, 'clean-commit': clean_commit,
-         'layout': layout, 'account': account, 'journal': journal}
+         'layout': layout, 'account': account, 'journal': journal,
+         'retire-start': retire_start, 'retire-pause': retire_pause,
+         'retire-near-full': retire_near_full}
 
 
 def run(name):
@@ -223,12 +328,16 @@ def run(name):
             if name != 'provision':
                 walk.provision()
             evidence = WALKS[name](walk)
+            if getattr(WALKS[name], 'after_restart', None):
+                resume = Walk(walk.url[:walk.url.rindex('/api')], walk.device)
             previous = walk.layout()
             identity = walk.device
         with serve(state_path) as url:
             reopened = Walk(url, identity).layout()
             ensure(reopened == previous, reopened)
-        print(json.dumps({'workflow': name, 'reopened': True, 'observed': evidence}, ensure_ascii=False))
+            resumed = WALKS[name].after_restart(Walk(url, identity)) if getattr(WALKS[name], 'after_restart', None) else None
+        observed = evidence if resumed is None else {**evidence, 'resumed': resumed}
+        print(json.dumps({'workflow': name, 'reopened': True, 'observed': observed}, ensure_ascii=False))
 
 
 def main():

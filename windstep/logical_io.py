@@ -1,4 +1,5 @@
 from .allocator import Allocator
+from .errors import Rejected
 from .inputs import integer, parameters
 from .locations import Location
 from .mapping import locate_range, place, trim_range
@@ -12,7 +13,11 @@ def append(conn, device, raw):
     blocks = decode_blocks(raw['hex'], geometry)
     logical = geometry.range(raw['start'], len(blocks), 48)
     pinned = integer(raw['zone'], '目标区', 0, geometry.zones - 1) if 'zone' in raw else None
-    allocator = Allocator(geometry, load_zones(conn, device), pinned=pinned)
+    zones = load_zones(conn, device)
+    if pinned is not None and zones[pinned].retiring:
+        raise Rejected('retiring', '区正在退役，不再接受普通写入')
+    allocator = Allocator(geometry, zones, pinned=pinned,
+                          excluded={zone.index for zone in zones if zone.retiring})
     locations = allocator.reserve(len(blocks))
     for index, location, block in zip(logical, locations, blocks, strict=True):
         place(conn, device, index, location, block)

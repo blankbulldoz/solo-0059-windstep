@@ -16,10 +16,15 @@ class Zone:
     generation: int = 0
     pointer: int = 0
     phase: Phase = Phase.EMPTY
+    retiring: bool = False
 
     @property
     def active(self):
         return self.phase in (Phase.OPEN, Phase.CLOSED)
+
+    @property
+    def retired(self):
+        return self.generation > 0
 
     def tail(self, geometry):
         return 0 if self.phase == Phase.FINISHED else geometry.capacity - self.pointer
@@ -48,3 +53,4 @@ class Zone:
         self.generation += 1
         self.pointer = 0
         self.phase = Phase.EMPTY
+        self.retiring = False

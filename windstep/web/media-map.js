@@ -22,7 +22,7 @@ export function renderOverview(view, selected, onSelect, selectedView) {
     row.type = 'button';
     row.dataset.zoneChoice = zone.zone;
     row.setAttribute('aria-pressed', String(zone.zone === selected));
-    row.setAttribute('aria-label', `${zone.zone} 区，${phaseName[zone.phase]}，${zone.live} 有效，${zone.stale} 陈旧，可追加 ${zone.tail}`);
+    row.setAttribute('aria-label', `${zone.zone} 区，${phaseName[zone.phase]}${zone.retiring ? '，退役中' : ''}，${zone.live} 有效，${zone.stale} 陈旧，可追加 ${zone.tail}`);
     const track = node('span', undefined, 'track');
     track.setAttribute('aria-hidden', 'true');
     track.title = zone.zone === selected && exact ? '按物理偏移排列' : '按类别显示槽位数量';
@@ -35,7 +35,8 @@ export function renderOverview(view, selected, onSelect, selectedView) {
       const pointer = slot === zone.pointer && zone.tail ? ' pointer' : '';
       track.append(node('i', undefined, category + pointer));
     }
-    row.append(node('span', `${zone.zone} 区`, 'zone-label'), track, node('span', phaseName[zone.phase], 'zone-phase'));
+    row.append(node('span', `${zone.zone} 区`, 'zone-label'), track,
+      node('span', `${phaseName[zone.phase]}${zone.retiring ? ' · 退役' : ''}`, 'zone-phase'));
     row.addEventListener('click', () => onSelect(zone.zone));
     return row;
   });

@@ -57,6 +57,18 @@
     {
       "workflow_id": "journal",
       "command": "python3 -m examples.media_walk journal"
+    },
+    {
+      "workflow_id": "retire-start",
+      "command": "python3 -m examples.media_walk retire-start"
+    },
+    {
+      "workflow_id": "retire-pause",
+      "command": "python3 -m examples.media_walk retire-pause"
+    },
+    {
+      "workflow_id": "retire-near-full",
+      "command": "python3 -m examples.media_walk retire-near-full"
     }
   ]
 }
