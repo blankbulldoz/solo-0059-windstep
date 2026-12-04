@@ -57,6 +57,14 @@
     {
       "workflow_id": "journal",
       "command": "python3 -m examples.media_walk journal"
+    },
+    {
+      "workflow_id": "schedule-window",
+      "command": "python3 -m examples.media_walk schedule"
+    },
+    {
+      "workflow_id": "schedule-twin",
+      "command": "python3 -m examples.media_walk schedule-twin"
     }
   ]
 }

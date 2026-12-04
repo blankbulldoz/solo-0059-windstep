@@ -5,7 +5,7 @@ from .errors import Rejected
 
 WEB = Path(__file__).resolve().parent / 'web'
 ASSETS = {'/': ('index.html', 'text/html'), '/windstep.css': ('windstep.css', 'text/css')}
-for stem in ('main', 'client', 'formatters', 'geometry-form', 'media-map', 'block-io', 'zone-tools', 'log-pane'):
+for stem in ('main', 'client', 'formatters', 'geometry-form', 'media-map', 'block-io', 'zone-tools', 'log-pane', 'schedule-pane'):
     ASSETS[f'/{stem}.js'] = (f'{stem}.js', 'text/javascript')
 
 

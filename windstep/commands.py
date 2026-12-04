@@ -4,10 +4,12 @@ from .errors import Rejected
 from .journal import record
 from .logical_io import append, trim
 from .maintenance import close_zone, finish_zone, reset_zone
+from .scheduling import replay, schedule
 
 
 COMMANDS = {'append': append, 'trim': trim, 'close': close_zone, 'finish': finish_zone,
-            'reset': reset_zone, 'clean': clean}
+            'reset': reset_zone, 'clean': clean,
+            'schedule': schedule, 'schedule-replay': replay}
 
 
 def create(db, raw):

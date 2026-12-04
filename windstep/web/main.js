@@ -5,6 +5,7 @@ import { renderOverview } from './media-map.js';
 import { bindIO } from './block-io.js';
 import { bindZone, renderZone } from './zone-tools.js';
 import { CommandPane } from './log-pane.js';
+import { bindSchedule } from './schedule-pane.js';
 
 const workspace = document.querySelector('#workspace');
 const setup = document.querySelector('#setup');
@@ -81,4 +82,5 @@ pane.more.addEventListener('click', () => run(() => pane.next(id)));
 bindGeometry(run, item => devices(item.id));
 bindIO(run, () => id, refresh);
 bindZone(run, () => id, () => zone, refresh, notice);
+bindSchedule(run, () => id, notice);
 run(() => devices());

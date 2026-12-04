@@ -210,9 +210,66 @@ def journal(walk):
     return {'accepted_seq': accepted['seq'], 'refused_seq': final['seq'], 'shared_revision': final['revision']}
 
 
+def _schedule_start(walk, flavour):
+    """两台设备区态相同、可追加槽同为 12，只差开放区剩余名额（2 对 3）。"""
+    closed = 2 if flavour == 'tight' else 3
+    walk.write(1, 'bb' * 4 * closed, zone=1)
+    walk.call('close', body={'zone': 1})
+    walk.write(0, 'aa' * (8 if flavour == 'tight' else 4), zone=0)
+    return walk.layout()['totals']
+
+
+SCHEDULE_REQUESTS = [
+    {'id': 'long', 'blocks': 2, 'kind': 'critical', 'deadline': 2, 'zone': 0},
+    {'id': 'small', 'blocks': 1, 'kind': 'background', 'deadline': 3},
+    {'id': 'follow', 'blocks': 1, 'kind': 'background', 'deadline': 4, 'depends': ['small']},
+]
+
+NAIVE_ORDER = [{'turn': 'append', 'request': 'small', 'kind': 'background', 'blocks': 1},
+               {'turn': 'append', 'request': 'long', 'kind': 'critical', 'blocks': 2, 'zone': 0},
+               {'turn': 'append', 'request': 'follow', 'kind': 'background', 'blocks': 1}]
+
+
+def schedule(walk):
+    tight = _schedule_start(walk, 'tight')
+    plan = walk.call('schedule', body={'requests': SCHEDULE_REQUESTS})
+    order = [step.get('request') for step in plan['schedule']]
+    ensure(tight['tail'] == 12 and order == ['long', 'small', 'follow'] and
+           plan['objective'] == {'critical_writes': 1, 'background_blocks': 2}, plan)
+    before = walk.layout()
+    narrow = walk.call('schedule', body={'requests': SCHEDULE_REQUESTS, 'limit': 1})
+    ensure(narrow['search']['truncated'] and narrow['search']['complete'] is False, narrow)
+    refused = walk.call('schedule-replay', body={'requests': SCHEDULE_REQUESTS, 'schedule': NAIVE_ORDER,
+                                                 'token': plan['token']}, status=409)
+    replay = walk.call('schedule-replay', body={'requests': SCHEDULE_REQUESTS, 'limit': 1,
+                                                'schedule': narrow['schedule'], 'token': narrow['token']})
+    ensure(refused['code'] == 'schedule' and replay['valid'] and walk.layout() == before, (refused, replay))
+    ensure(replay['objective'] == narrow['objective'] and replay['potential'] == narrow['potential'], replay)
+    walk.write(9, '12121212')
+    stale = walk.call('schedule-replay', body={'requests': SCHEDULE_REQUESTS,
+                                               'schedule': plan['schedule'], 'token': plan['token']}, status=409)
+    ensure(stale['code'] == 'stale_schedule', stale)
+    return {'tail': tight['tail'], 'objective': plan['objective'], 'order': order,
+            'partial': replay['objective'], 'replay_potential': replay['potential'],
+            'refusals': [refused['code'], refused['message'], stale['code']]}
+
+
+def schedule_twin(walk):
+    roomy = _schedule_start(walk, 'roomy')
+    plan = walk.call('schedule', body={'requests': SCHEDULE_REQUESTS})
+    replay = walk.call('schedule-replay', body={'requests': SCHEDULE_REQUESTS, 'schedule': NAIVE_ORDER,
+                                                'token': plan['token']})
+    ensure(roomy['tail'] == 12 and [step['request'] for step in plan['schedule']] == ['long', 'small', 'follow']
+           and replay['objective'] == plan['objective'] == {'critical_writes': 1, 'background_blocks': 2}
+           and replay['objective']['background_blocks'] == 2, (roomy, replay))
+    return {'tail': roomy['tail'], 'objective': replay['objective'],
+            'naive_order': [step['request'] for step in replay['schedule']]}
+
+
 WALKS = {'provision': provision, 'append': append, 'read': read, 'trim': trim, 'close': close,
          'finish': finish, 'reset': reset, 'clean-plan': clean_plan, 'clean-commit': clean_commit,
-         'layout': layout, 'account': account, 'journal': journal}
+         'layout': layout, 'account': account, 'journal': journal,
+         'schedule': schedule, 'schedule-twin': schedule_twin}
 
 
 def run(name):

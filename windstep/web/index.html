@@ -54,7 +54,19 @@
           <div class="table-wrap"><table><thead><tr><th>物理地址</th><th>原逻辑块</th><th>当前引用</th><th>数据</th></tr></thead><tbody id="zone-rows"></tbody></table></div>
         </section>
       </div>
-      <div class="columns lower">
+      <div class="columns lower schedule-panels">
+        <section class="panel">
+          <div class="panel-head"><h2>写入窗口排程</h2><span id="schedule-revision" class="subtle"></span></div>
+          <p class="subtle">排程只读介质，不会改动盘面。清单最多 12 笔；完整追加或关闭各占一步。</p>
+          <label>待发清单（JSON）<textarea rows="7" name="requests" id="request-list" spellcheck="false"></textarea></label>
+          <label>搜索上限（越大越完整，值班员可提前停止）<input type="number" id="search-limit" value="12000" min="1" max="500000"></label>
+          <div class="actions">
+            <button class="primary" type="button" id="schedule-run">生成排程</button>
+            <button type="button" id="schedule-example">载入样例</button>
+            <button type="button" id="schedule-replay">回放方案</button>
+          </div>
+          <div id="schedule-view" class="plan" hidden></div>
+        </section>
         <section class="panel">
           <div class="panel-head"><h2>逻辑块操作</h2></div>
           <form id="io-form">

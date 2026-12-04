@@ -36,6 +36,14 @@ python3 -m windstep
 | `GET plan` | `zone` | 单区整理可行性、搬运表和确认令牌 |
 | `POST clean` | `zone`、`token` | 搬运数、净可追加槽变化、源区新代次 |
 | `GET journal` | 可选 `after`、`limit` | 按序返回操作回执和下一游标 |
+| `POST schedule` | `requests`、可选 `start_step`、`limit`、`token` | 不改盘面的写入窗口排程、目标得分和搜索边界 |
+| `POST schedule-replay` | `requests`、`schedule`、`token`，可选 `start_step`、`limit` | 按当前介质逐步回放方案，拒绝已过期的起点 |
+
+排程清单最多 12 笔，每笔字段为 `id`、`blocks`、`kind`（`critical` 关键写或 `background` 后台写）、`deadline`，可选 `depends` 和 `zone`。一次完整追加或一次关闭各占一步；依赖未完成的请求不能先发。比较目标先看按期完成的关键写笔数，再看按期完成的后台块数。
+
+`POST schedule` 只在影子区表上模拟，不写介质、不推进修订，返回 `objective`（当前方案成绩）、`potential`（依赖链上界）以及 `critical_writes_gap`、`background_blocks_gap`（还有多大改进空间）、`schedule`（逐步可回放方案）和 `unmet`。`limit` 是搜索节点上限；值班员提前停止时 `search.truncated` 为真，但已找到的最好方案仍可回放。
+
+两处起点在 `examples.media_walk` 中构造：`schedule` 的两台设备区态相同、可追加槽同为 12，只有开放区剩余名额不同。名额紧的那台若先发 1 块小写，就会占满开放额度，使随后指定区 2 块长写赶不上截止；排程会先写长写，或先关闭再写。`schedule-twin` 的名额宽裕起点允许小写在先，关键写与后台块数都不损失。方案携带 `token`；介质变化后 `token` 不再匹配，`schedule-replay` 返回 `stale_schedule`。
 
 `POST` 请求体须为 JSON。创建设备接收 `name` 和 `geometry`。几何需提供 `zones`、`span`、`capacity`、`block_bytes`、`logical_blocks`、`open_limit` 和 `active_limit`。变更请求回执含 `revision` 和 `seq`。设备内已接收但被拒绝的命令也保留在日志。读取结果用 `hex: null` 表示空洞。
 
@@ -45,5 +53,7 @@ python3 -m windstep
 python3 -m compileall -q windstep examples
 python3 -m examples.media_walk
 ```
+
+单独走查排程起点可用 `python3 -m examples.media_walk schedule` 与 `python3 -m examples.media_walk schedule-twin`。
 
 样例用独立临时介质启动服务，经 HTTP 读取数据和确认结果，并覆盖服务重启。工作流名称见 `.project-runtime.json`。自动化测试套件暂缓。

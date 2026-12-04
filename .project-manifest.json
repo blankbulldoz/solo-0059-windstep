@@ -361,6 +361,48 @@
         "commands",
         "tape"
       ]
+    },
+    {
+      "id": "schedule-window",
+      "name": "写入窗口排程与回放",
+      "entry": "POST /devices/{id}/schedule 与 /devices/{id}/schedule-replay",
+      "success": "不改盘面地排出按期关键写与后台块最优方案，可逐步回放",
+      "failure": "介质变化后回放因 stale_schedule 拒绝，破坏性顺序在后续步被拒绝",
+      "verification": "python3 -m examples.media_walk schedule",
+      "steps": [
+        "影子区表模拟追加与关闭，清单依赖与截止步共同约束",
+        "同可追加槽不同开放名额的两处起点产生不同可回放方案"
+      ],
+      "module_ids": [
+        "transport",
+        "allocation",
+        "zone-state",
+        "logical",
+        "registry",
+        "tape",
+        "commands"
+      ]
+    },
+    {
+      "id": "schedule-twin",
+      "name": "同尾数起点对照回放",
+      "entry": "POST /devices/{id}/schedule-replay",
+      "success": "名额宽裕起点允许小写先行，关键写与后台块数不损失",
+      "failure": "名额紧张起点执行同样顺序时第二步因无尾部被拒",
+      "verification": "python3 -m examples.media_walk schedule-twin",
+      "steps": [
+        "两台设备区态与可追加槽相同，只有开放区剩余名额不同",
+        "方案令牌绑定介质修订，变化后拒绝"
+      ],
+      "module_ids": [
+        "transport",
+        "allocation",
+        "zone-state",
+        "logical",
+        "registry",
+        "tape",
+        "commands"
+      ]
     }
   ],
   "complexity": {
