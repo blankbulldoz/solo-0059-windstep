@@ -1,25 +1,24 @@
 import { request } from './client.js';
-import { commandName, node, phaseName, tableRow } from './formatters.js';
+import { commandName, node, phaseName } from './formatters.js';
 
 const actions = document.querySelector('#zone-actions');
 const planView = document.querySelector('#plan-view');
 
-export function renderZone({ zone, blocks } = {}) {
+export function renderZone(detail) {
+  const zone = detail?.zone;
   const title = document.querySelector('#zone-title');
   const summary = document.querySelector('#zone-summary');
-  const table = document.querySelector('#zone-rows');
   planView.hidden = true;
   actions.hidden = !zone;
   title.textContent = zone ? `${zone.zone} 区 · ${phaseName[zone.phase]}` : '区明细';
-  summary.textContent = zone ? `第 ${zone.generation} 代 · 起址 ${zone.base} · 写指针 ${zone.pointer}` : '';
-  table.replaceChildren();
+  summary.textContent = zone
+    ? `第 ${zone.generation} 代 · 起址 ${zone.base} · 写指针 ${zone.pointer} · 有效 ${zone.live} · 陈旧 ${zone.stale}`
+    : '';
   if (!zone) return;
   actions.querySelector('[data-action="close"]').disabled = zone.phase !== 'open';
   actions.querySelector('[data-action="finish"]').disabled = !['open', 'closed'].includes(zone.phase);
   actions.querySelector('[data-action="reset"]').disabled = zone.phase === 'empty' || zone.live > 0;
   actions.querySelector('[data-action="plan"]').disabled = zone.phase === 'empty';
-  if (!blocks.length) table.append(tableRow(['—', '—', '—', '区内尚无写入']));
-  for (const block of blocks) table.append(tableRow([block.physical, block.first_logical, block.logical ?? '陈旧', block.bytes]));
 }
 
 export function bindZone(run, device, selected, refresh, notice) {

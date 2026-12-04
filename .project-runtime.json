@@ -57,6 +57,10 @@
     {
       "workflow_id": "journal",
       "command": "python3 -m examples.media_walk journal"
+    },
+    {
+      "workflow_id": "inspection-demo",
+      "command": "python3 -m examples.inspection_walk"
     }
   ]
 }

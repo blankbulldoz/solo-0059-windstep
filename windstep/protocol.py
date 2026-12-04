@@ -7,6 +7,8 @@ from .errors import Rejected
 PREFIX = '/api/windstep'
 DEVICE_ID = re.compile(r'[0-9a-f]{32}\Z')
 DECIMAL = re.compile(r'[0-9]{1,19}\Z')
+INSPECTION_INT_QUERY = {'index': (0, 100000), 'limit': (1, 200)}
+INSPECTION_TEXT_QUERY = {'viewer', 'status'}
 
 
 def route(target):
@@ -19,13 +21,19 @@ def route(target):
     if url.path == PREFIX + '/devices':
         if url.query:
             raise Rejected('query', '此入口不接受查询字段', 400)
-        return None, None, {}
+        return None, (), {}
     if not url.path.startswith(PREFIX + '/devices/'):
         raise Rejected('route', '路径不存在', 404)
     parts = url.path[len(PREFIX + '/devices/'):].split('/')
-    if len(parts) != 2 or not DEVICE_ID.fullmatch(parts[0]):
+    if not parts or not DEVICE_ID.fullmatch(parts[0]):
         raise Rejected('route', '路径不存在', 404)
-    return *parts, query_args(url.query)
+    device_id = parts[0]
+    segments = tuple(parts[1:])
+    if segments and segments[0] == 'inspections':
+        return device_id, segments, inspection_query_args(url.query)
+    if len(segments) != 1:
+        raise Rejected('route', '路径不存在', 404)
+    return device_id, segments, query_args(url.query)
 
 
 def query_args(query):
@@ -37,6 +45,32 @@ def query_args(query):
             args[key] = int(value)
     except ValueError as exc:
         raise Rejected('query', '查询字段须为不重复的非负整数', 400) from exc
+    return args
+
+
+def inspection_query_args(query):
+    args = {}
+    try:
+        pairs = parse_qsl(query, strict_parsing=True, max_num_fields=8)
+    except ValueError as exc:
+        raise Rejected('query', '巡检查询字段无效', 400) from exc
+    for key, value in pairs:
+        if key in args:
+            raise Rejected('query', '查询字段不得重复', 400)
+        if key in INSPECTION_INT_QUERY:
+            low, high = INSPECTION_INT_QUERY[key]
+            if not DECIMAL.fullmatch(value):
+                raise ValueError
+            number = int(value)
+            if not low <= number <= high:
+                raise ValueError
+            args[key] = number
+        elif key in INSPECTION_TEXT_QUERY:
+            if not value or len(value) > 64 or any(ord(ch) < 32 for ch in value):
+                raise Rejected('query', f'{key} 过滤值无效', 400)
+            args[key] = value
+        else:
+            raise Rejected('query', f'未知查询字段：{key}', 400)
     return args
 
 

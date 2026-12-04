@@ -51,9 +51,62 @@
             <button type="button" data-action="reset">复位</button><button type="button" data-action="plan">预览整理</button>
           </div>
           <div id="plan-view" class="plan" hidden></div>
-          <div class="table-wrap"><table><thead><tr><th>物理地址</th><th>原逻辑块</th><th>当前引用</th><th>数据</th></tr></thead><tbody id="zone-rows"></tbody></table></div>
+          <div class="pager" id="zone-pager">
+            <button type="button" id="page-prev" aria-label="上一页">‹ 上一页</button>
+            <span id="page-label" class="subtle">—</span>
+            <button type="button" id="page-next" aria-label="下一页">下一页 ›</button>
+            <label class="page-size-label">每页槽位
+              <select id="page-size">
+                <option value="2">2</option><option value="4" selected>4</option>
+                <option value="8">8</option><option value="16">16</option>
+              </select>
+            </label>
+            <button type="button" id="page-inspect" class="primary">记入当前巡检页</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>槽位 / 物理地址</th><th>代次</th><th>原逻辑块</th><th>当前引用</th><th>数据</th></tr></thead><tbody id="zone-rows"></tbody></table></div>
         </section>
       </div>
+
+      <section class="panel inspection-panel" id="inspection-panel" aria-labelledby="inspection-heading">
+        <div class="panel-head">
+          <h2 id="inspection-heading">巡检续查 · 页快照与保留承诺</h2>
+          <span id="retention-status" class="subtle"></span>
+        </div>
+        <div class="inspection-controls">
+          <label class="viewer-field">值班员 / 工位
+            <input id="viewer-name" maxlength="32" placeholder="姓名或工号，如 甲班-01" autocomplete="off">
+          </label>
+          <button type="button" id="start-inspection" class="primary">对当前区开始巡检（冻结当前页）</button>
+          <button type="button" id="inspection-refresh">刷新巡检单</button>
+          <span class="subtle inspection-note">“开始巡检”冻结当前页；用区明细翻页后点“记入当前巡检页”逐页续查，或在巡检单上点“继续续查”跳到下一未看页。已冻结页保存当时字节与引用，后台覆盖、复位、同址重用后重开即可对照。</span>
+        </div>
+        <div class="inspection-grid">
+          <div class="inspection-list-col">
+            <h3 class="inspection-sub">巡检单 <span id="inspection-count" class="subtle"></span></h3>
+            <ul id="inspection-list" class="inspection-list"></ul>
+            <details class="retention-events-box">
+              <summary>保留回收记录</summary>
+              <ol id="retention-events" class="retention-events"></ol>
+            </details>
+          </div>
+          <div class="review-col">
+            <div class="review-head">
+              <h3 class="inspection-sub" id="review-title">页复核</h3>
+              <div class="actions" id="review-actions" hidden>
+                <button type="button" id="review-refresh">重新对照现状</button>
+                <button type="button" id="review-back">返回实时分页</button>
+              </div>
+            </div>
+            <div id="review-meta" class="review-meta"></div>
+            <div id="review-summary" class="review-summary"></div>
+            <div class="table-wrap review-wrap"><table>
+              <thead><tr><th>槽 / 物理</th><th>现状判定</th><th>快照代次</th><th>当时字节</th><th>当时引用</th><th>当前代次</th><th>当前字节</th><th>当前引用</th></tr></thead>
+              <tbody id="review-rows"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </section>
+
       <div class="columns lower">
         <section class="panel">
           <div class="panel-head"><h2>逻辑块操作</h2></div>

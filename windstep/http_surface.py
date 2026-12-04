@@ -5,6 +5,8 @@ from .assets import static_resource
 from .commands import apply, create
 from .devices import list_devices
 from .errors import Rejected
+from .inspection_api import handle_get as inspection_get
+from .inspection_api import handle_post as inspection_post
 from .observations import observe
 from .protocol import PREFIX, read_json, route
 
@@ -38,18 +40,26 @@ class Handler(BaseHTTPRequestHandler):
                 mime, content = static_resource(self.path)
                 self._send(200, mime, content)
                 return
-            device, action, args = route(self.path)
+            device, segments, args = route(self.path)
             db = self.server.database
+            retention = getattr(self.server, 'retention', None)
             if writing:
                 if args:
                     raise Rejected('query', '写入须在 JSON 请求体提供字段', 400)
                 payload = read_json(self)
-                status, result = apply(db, device, action, payload) if device else (201, create(db, payload))
-            elif device:
-                status, result = 200, observe(db, device, action, args)
-            else:
+                if device is None:
+                    status, result = (201, create(db, payload))
+                elif segments and segments[0] == 'inspections':
+                    status, result = inspection_post(db, device, segments[1:], payload, retention)
+                else:
+                    status, result = apply(db, device, segments[0], payload)
+            elif device is None:
                 with db.session() as conn:
                     status, result = 200, {'devices': list_devices(conn)}
+            elif segments and segments[0] == 'inspections':
+                status, result = inspection_get(db, device, segments[1:], args, retention)
+            else:
+                status, result = 200, observe(db, device, segments[0], args)
             self._json(status, result)
         except ValueError:
             self._json(400, {'code': 'path', 'message': '请求路径无效'})
@@ -63,6 +73,9 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self.log_error('SQLite: %s', failure)
                 self._json(500, {'code': 'media_io', 'message': '无法访问介质文件'})
+        except Exception as failure:  # noqa: BLE001 - 回环服务需始终给出 JSON 回执
+            self.log_error('API 处理失败: %r', failure)
+            self._json(500, {'code': 'internal', 'message': '服务内部错误'})
 
     def do_GET(self):
         self._handle_api(False)

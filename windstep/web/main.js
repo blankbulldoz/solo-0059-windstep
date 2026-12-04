@@ -5,12 +5,14 @@ import { renderOverview } from './media-map.js';
 import { bindIO } from './block-io.js';
 import { bindZone, renderZone } from './zone-tools.js';
 import { CommandPane } from './log-pane.js';
+import { createZonePages } from './zone-pages.js';
+import { createInspectionPane } from './inspection-pane.js';
 
 const workspace = document.querySelector('#workspace');
 const setup = document.querySelector('#setup');
 const picker = document.querySelector('#device');
 const status = document.querySelector('#notice');
-const pane = new CommandPane();
+const logPane = new CommandPane();
 let id = '';
 let zone = 0;
 let working = false;
@@ -31,7 +33,7 @@ async function run(action) {
   } catch (error) {
     notice(error.message, true);
     if (id) {
-      try { await pane.next(id); } catch { /* Retain the original message. */ }
+      try { await logPane.next(id); } catch { /* Retain the original message. */ }
     }
   } finally {
     working = false;
@@ -39,18 +41,46 @@ async function run(action) {
   }
 }
 
+const zonePages = createZonePages({
+  run,
+  device: () => id,
+  zone: () => zone,
+});
+
+const inspections = createInspectionPane({
+  run,
+  notice,
+  device: () => id,
+  zone: () => zone,
+  pages: zonePages,
+  onContinue: async (session) => {
+    zonePages.setSize(session.page_size);
+    await selectZone(session.zone);
+    const firstPage = await zonePages.load(0);
+    const viewed = new Set(session.pages.map(page => page.page_index));
+    let next = 0;
+    while (viewed.has(next) && next < firstPage.page_count) next += 1;
+    const target = Math.min(next, firstPage.page_count - 1);
+    await zonePages.load(target);
+    inspections.setActive(session.id);
+    notice(`已切到 ${session.zone} 区第 ${target + 1} 页；点“记入当前巡检页”即可续冻到该巡检单`);
+  },
+});
+
 async function selectZone(next, keepFocus = false) {
   const overview = await request(id, 'layout', { query: { zone: next } });
   zone = next;
   renderOverview(overview, zone, value => run(() => selectZone(value, true)), overview.detail);
   renderZone(overview.detail);
+  await zonePages.load();
   if (keepFocus) document.querySelector(`[data-zone-choice="${zone}"]`)?.focus();
 }
 
 async function refresh() {
   await selectZone(zone);
-  pane.reset();
-  await pane.next(id);
+  logPane.reset();
+  await logPane.next(id);
+  inspections.refreshQuiet().catch(() => { /* 巡检台账失败不阻断介质刷新 */ });
 }
 
 async function pick(next) {
@@ -59,6 +89,7 @@ async function pick(next) {
   document.querySelector('#io-result').hidden = true;
   workspace.hidden = !id;
   setup.hidden = Boolean(id);
+  inspections.reset();
   if (id) await refresh();
 }
 
@@ -77,7 +108,7 @@ async function devices(preferred) {
 picker.addEventListener('change', () => run(() => pick(picker.value)));
 document.querySelector('#new-device').addEventListener('click', () => { setup.hidden = !setup.hidden && Boolean(id); });
 document.querySelector('#refresh').addEventListener('click', () => run(refresh));
-pane.more.addEventListener('click', () => run(() => pane.next(id)));
+document.querySelector('#log-more').addEventListener('click', () => run(() => logPane.next(id)));
 bindGeometry(run, item => devices(item.id));
 bindIO(run, () => id, refresh);
 bindZone(run, () => id, () => zone, refresh, notice);

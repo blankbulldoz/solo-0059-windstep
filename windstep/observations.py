@@ -3,6 +3,7 @@ from .cleaning import preview
 from .devices import get_device
 from .errors import Rejected
 from .inspection import inspect
+from .inspection_api import live_zone_page
 from .journal import page
 from .logical_io import fetch
 from .inputs import parameters
@@ -23,6 +24,9 @@ def observe(db, device_id, action, args):
         if action == 'zone':
             parameters(args, ('zone',))
             return inspect(conn, device, args['zone'])
+        if action == 'zone-page':
+            parameters(args, (), ('zone', 'page', 'size'))
+            return live_zone_page(conn, device, args)
         if action == 'plan':
             return preview(conn, device, args)
         if action == 'journal':
