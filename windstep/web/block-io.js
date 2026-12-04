@@ -22,6 +22,14 @@ export function bindIO(run, device, refresh) {
         result = await request(device(), action, { body: { start, count } });
         title = `已释放 ${result.released.length} 个逻辑块`;
         entries = result.released.map(logical => `逻辑 ${logical}`);
+      } else if (action === 'copy') {
+        const destinations = (data.get('destinations') || '')
+          .split(/[\s,，;；]+/).map(value => Number(value)).filter(Number.isInteger);
+        if (!destinations.length) throw new Error('请填写至少一个复制目的起始块');
+        result = await request(device(), action, { body: { start, count, destinations } });
+        title = `已复制 ${result.copies} 段 / ${result.blocks} 块 · 共享物理块 ${result.physical_grains} 个 · 修订 ${result.revision}`;
+        entries = result.items.map(item =>
+          `目的 ${item.dest}（来源 ${item.source}）：共享 ${item.shared} 块，空洞 ${item.holes} 块，清除原目的 ${item.cleared} 块`);
       } else {
         const body = { start, hex: data.get('hex').replace(/\s+/g, '') };
         if (data.get('zone') !== '') body.zone = Number(data.get('zone'));

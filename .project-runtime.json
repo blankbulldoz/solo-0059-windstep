@@ -57,6 +57,14 @@
     {
       "workflow_id": "journal",
       "command": "python3 -m examples.media_walk journal"
+    },
+    {
+      "workflow_id": "copy",
+      "command": "python3 -m examples.media_walk copy"
+    },
+    {
+      "workflow_id": "copy-replay",
+      "command": "python3 -m examples.copy_replay"
     }
   ]
 }

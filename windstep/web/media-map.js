@@ -7,7 +7,8 @@ export function renderOverview(view, selected, onSelect, selectedView) {
   document.querySelector('#geometry-summary').textContent = `${geometry.zones} 区 · ${geometry.span} 槽跨度 · 每块 ${geometry.block_bytes} 字节`;
   document.querySelector('#revision').textContent = `介质修订 ${device.revision}`;
   const metrics = [
-    ['有效块', totals.live], ['陈旧块', totals.stale], ['可追加槽', totals.tail],
+    ['有效物理块', totals.live], ['陈旧物理块', totals.stale], ['逻辑引用', totals.references],
+    ['共享物理块', totals.shared], ['可追加槽', totals.tail],
     ['封闭尾部', totals.stranded], ['开放 / 活跃区', `${totals.open}/${geometry.open_limit} · ${totals.active}/${geometry.active_limit}`],
   ];
   const cards = metrics.map(([label, value]) => {
@@ -16,7 +17,10 @@ export function renderOverview(view, selected, onSelect, selectedView) {
     return metric;
   });
   document.querySelector('#counts').replaceChildren(...cards);
-  const exact = selectedView?.revision === device.revision ? new Map(selectedView.blocks.map(block => [block.slot, block.logical])) : null;
+  const exact = selectedView?.revision === device.revision
+    ? new Map(selectedView.blocks.map(block => [block.slot,
+      (block.ref_count ?? (block.logical == null ? 0 : 1)) > 0]))
+    : null;
   const rows = zones.map((zone) => {
     const row = node('button', undefined, 'zone-choice');
     row.type = 'button';
@@ -30,7 +34,7 @@ export function renderOverview(view, selected, onSelect, selectedView) {
       let category;
       if (slot >= geometry.capacity) category = 'gap';
       else if (slot >= zone.pointer) category = zone.tail ? 'tail' : 'stranded';
-      else if (zone.zone === selected && exact) category = exact.get(slot) == null ? 'stale' : 'live';
+      else if (zone.zone === selected && exact) category = exact.get(slot) ? 'live' : 'stale';
       else category = slot < zone.live ? 'live' : 'stale';
       const pointer = slot === zone.pointer && zone.tail ? ' pointer' : '';
       track.append(node('i', undefined, category + pointer));

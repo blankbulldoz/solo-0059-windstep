@@ -210,9 +210,52 @@ def journal(walk):
     return {'accepted_seq': accepted['seq'], 'refused_seq': final['seq'], 'shared_revision': final['revision']}
 
 
+def copy(walk):
+    # 来源 [0,4)：数据、真实全零块、空洞、数据（与 README 零块安排一致）。
+    walk.write(0, 'a1a2a3a400000000')
+    walk.write(3, 'c3c3c3c3')
+    victim = walk.write(10, 'deadbeef')
+    ensure(victim['blocks'][0]['physical'] == 3, victim)
+    result = walk.call('copy', body={'start': 0, 'count': 4,
+                                     'destinations': [8, 12, 18]})
+    ensure((result['copies'], result['blocks'], result['cleared'], result['physical_grains'])
+           == (3, 12, 1, 3), result)
+    pattern = ['a1a2a3a4', '00000000', None, 'c3c3c3c3']
+    ensure([block['hex'] for block in walk.read(0, 4)['blocks']] == pattern, result)
+    for dest in (8, 12, 18):
+        ensure([block['hex'] for block in walk.read(dest, 4)['blocks']] == pattern, dest)
+    # 多个副本与原件共享同一物理块；空洞位置没有落点，受害者映射已被清掉。
+    ensure(walk.read(8, 1)['blocks'][0]['location']['physical'] == 0, result)
+    ensure(walk.read(12, 1)['blocks'][0]['location']['physical'] == 0, result)
+    ensure(walk.read(10, 1)['blocks'][0]['hex'] is None, result)
+    # 交叉覆盖：[1,3) 覆盖来源 [0,2)，按批开始快照复制，不得级联。
+    cross = walk.call('copy', body={'start': 0, 'count': 2, 'destinations': [1]})
+    ensure(cross['linked'] == 2 and cross['holes'] == 0, cross)
+    swept = [block['hex'] for block in walk.read(0, 3)['blocks']]
+    ensure(swept == ['a1a2a3a4', 'a1a2a3a4', '00000000'], swept)
+    denied = walk.call('copy', body={'start': 0, 'count': 2, 'destinations': [5, 6]}, status=400)
+    ensure(denied['code'] == 'overlap', denied)
+    # 0 区三个物理块仍被多个地址引用；整理按去重物理块搬运一次并改指全部引用。
+    plan = walk.call('plan', query='?zone=0')
+    ensure(plan['eligible'] and plan['live'] == 3 and plan['references'] == 13, plan)
+    applied = walk.call('clean', body={'zone': 0, 'token': plan['token']})
+    ensure(applied['moved'] == 3 and applied['physical_written'] == 3
+           and applied['references'] == 13, applied)
+    after = [block['hex'] for block in walk.read(0, 4)['blocks']]
+    ensure(after == ['a1a2a3a4', 'a1a2a3a4', '00000000', 'c3c3c3c3'], after)
+    ensure([block['hex'] for block in walk.read(8, 1)['blocks']] == ['a1a2a3a4'], after)
+    zone = walk.call('zone', query='?zone=1')
+    refs = {block['slot']: block['references'] for block in zone['blocks']
+            if block['logical'] is not None}
+    ensure(len(refs) == 3 and all(len(values) >= 3 for values in refs.values()), refs)
+    return {'copies': result['copies'], 'cleared': result['cleared'],
+            'cross_cover_reads': swept, 'overlap_code': denied['code'],
+            'clean_moved': applied['moved'], 'clean_references': applied['references']}
+
+
 WALKS = {'provision': provision, 'append': append, 'read': read, 'trim': trim, 'close': close,
          'finish': finish, 'reset': reset, 'clean-plan': clean_plan, 'clean-commit': clean_commit,
-         'layout': layout, 'account': account, 'journal': journal}
+         'layout': layout, 'account': account, 'journal': journal, 'copy': copy}
 
 
 def run(name):

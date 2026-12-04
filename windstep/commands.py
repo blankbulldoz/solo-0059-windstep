@@ -1,4 +1,5 @@
 from .cleaning import clean
+from .copying import copy_ranges
 from .devices import bump_revision, get_device, provision
 from .errors import Rejected
 from .journal import record
@@ -7,7 +8,8 @@ from .maintenance import close_zone, finish_zone, reset_zone
 
 
 COMMANDS = {'append': append, 'trim': trim, 'close': close_zone, 'finish': finish_zone,
-            'reset': reset_zone, 'clean': clean}
+            'reset': reset_zone, 'clean': clean,
+            'copy': copy_ranges, 'clone': copy_ranges, 'replicate': copy_ranges}
 
 
 def create(db, raw):

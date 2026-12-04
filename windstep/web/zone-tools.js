@@ -19,7 +19,20 @@ export function renderZone({ zone, blocks } = {}) {
   actions.querySelector('[data-action="reset"]').disabled = zone.phase === 'empty' || zone.live > 0;
   actions.querySelector('[data-action="plan"]').disabled = zone.phase === 'empty';
   if (!blocks.length) table.append(tableRow(['—', '—', '—', '区内尚无写入']));
-  for (const block of blocks) table.append(tableRow([block.physical, block.first_logical, block.logical ?? '陈旧', block.bytes]));
+  else {
+    // 复制共享后同一个物理槽会被多个逻辑地址引用；按槽聚合成一行，引用列列出全部地址。
+    const bySlot = new Map();
+    for (const block of blocks) {
+      if (!bySlot.has(block.slot)) bySlot.set(block.slot, block);
+    }
+    for (const block of [...bySlot.values()].sort((a, b) => a.slot - b.slot)) {
+      const refs = block.references ?? (block.logical == null ? [] : [block.logical]);
+      const refText = refs.length
+        ? (refs.length > 1 ? `${refs.join(', ')}（${refs.length} 个地址）` : String(refs[0]))
+        : '陈旧';
+      table.append(tableRow([block.physical, block.first_logical, refText, block.bytes]));
+    }
+  }
 }
 
 export function bindZone(run, device, selected, refresh, notice) {
@@ -37,15 +50,19 @@ export function bindZone(run, device, selected, refresh, notice) {
           return;
         }
         const list = node('ol');
-        for (const move of plan.moves) list.append(node('li', `逻辑 ${move.logical} → 物理 ${move.to.physical}`));
+        for (const move of plan.moves) {
+          const logicals = move.logicals ?? [move.logical];
+          list.append(node('li', `槽 ${move.from_slot} → 物理 ${move.to.physical}：`
+            + `实际写 1 个物理块，改指 ${move.references ?? logicals.length} 个地址（逻辑 ${logicals.join(', ')}）`));
+        }
         const commit = node('button', '执行整理', 'primary');
         commit.type = 'button';
         commit.addEventListener('click', () => run(async () => {
           const result = await request(id, 'clean', { body: { zone, token: plan.token } });
           await refresh();
-          notice(`已搬运 ${result.moved} 块，净可追加槽变化 ${result.net_tail}`);
+          notice(`已写 ${result.physical_written ?? result.moved} 个物理块、改指 ${result.references ?? result.moved} 个引用，净可追加槽变化 ${result.net_tail}`);
         }));
-        planView.replaceChildren(node('strong', `搬运 ${plan.live} 块 · 净可追加槽变化 ${plan.net_tail}`), list, commit);
+        planView.replaceChildren(node('strong', `搬运 ${plan.live} 个物理块（${plan.references ?? plan.live} 个逻辑引用）· 净可追加槽变化 ${plan.net_tail}`), list, commit);
       } else {
         await request(id, action, { body: { zone } });
         await refresh();

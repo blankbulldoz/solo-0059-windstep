@@ -1,7 +1,7 @@
 from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
-from .schema import SCHEMA
+from .schema import SCHEMA, migrate
 
 
 class Database:
@@ -12,6 +12,7 @@ class Database:
             for statement in SCHEMA.strip().split(';'):
                 if statement.strip():
                     conn.execute(statement)
+            migrate(conn)
 
     @contextmanager
     def session(self, write=False):
