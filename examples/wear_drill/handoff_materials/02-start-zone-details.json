@@ -1,0 +1,88 @@
+{
+  "0": {
+    "blocks": [
+      {
+        "bytes": "01020304",
+        "first_logical": 0,
+        "logical": null,
+        "physical": 0,
+        "slot": 0
+      },
+      {
+        "bytes": "01020304",
+        "first_logical": 1,
+        "logical": 1,
+        "physical": 1,
+        "slot": 1
+      },
+      {
+        "bytes": "01020304",
+        "first_logical": 0,
+        "logical": null,
+        "physical": 2,
+        "slot": 2
+      }
+    ],
+    "revision": 12,
+    "zone": {
+      "base": 0,
+      "gap": 2,
+      "generation": 0,
+      "live": 1,
+      "phase": "closed",
+      "pointer": 3,
+      "stale": 2,
+      "stranded": 0,
+      "tail": 1,
+      "zone": 0
+    }
+  },
+  "1": {
+    "blocks": [],
+    "revision": 12,
+    "zone": {
+      "base": 6,
+      "gap": 2,
+      "generation": 1,
+      "live": 0,
+      "phase": "empty",
+      "pointer": 0,
+      "stale": 0,
+      "stranded": 0,
+      "tail": 4,
+      "zone": 1
+    }
+  },
+  "2": {
+    "blocks": [],
+    "revision": 12,
+    "zone": {
+      "base": 12,
+      "gap": 2,
+      "generation": 1,
+      "live": 0,
+      "phase": "empty",
+      "pointer": 0,
+      "stale": 0,
+      "stranded": 0,
+      "tail": 4,
+      "zone": 2
+    }
+  },
+  "3": {
+    "blocks": [],
+    "revision": 12,
+    "zone": {
+      "base": 18,
+      "gap": 2,
+      "generation": 0,
+      "live": 0,
+      "phase": "empty",
+      "pointer": 0,
+      "stale": 0,
+      "stranded": 0,
+      "tail": 4,
+      "zone": 3
+    }
+  }
+}

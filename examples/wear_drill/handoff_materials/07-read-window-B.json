@@ -1,0 +1,85 @@
+{
+  "blocks": [
+    {
+      "hex": null,
+      "location": null,
+      "logical": 0
+    },
+    {
+      "hex": null,
+      "location": null,
+      "logical": 1
+    },
+    {
+      "hex": null,
+      "location": null,
+      "logical": 2
+    },
+    {
+      "hex": null,
+      "location": null,
+      "logical": 3
+    },
+    {
+      "hex": null,
+      "location": null,
+      "logical": 4
+    },
+    {
+      "hex": "01020304",
+      "location": {
+        "generation": 1,
+        "physical": 6,
+        "slot": 0,
+        "zone": 1
+      },
+      "logical": 5
+    },
+    {
+      "hex": "01020304",
+      "location": {
+        "generation": 1,
+        "physical": 7,
+        "slot": 1,
+        "zone": 1
+      },
+      "logical": 6
+    },
+    {
+      "hex": "01020304",
+      "location": {
+        "generation": 1,
+        "physical": 8,
+        "slot": 2,
+        "zone": 1
+      },
+      "logical": 7
+    },
+    {
+      "hex": "01020304",
+      "location": {
+        "generation": 1,
+        "physical": 9,
+        "slot": 3,
+        "zone": 1
+      },
+      "logical": 8
+    },
+    {
+      "hex": null,
+      "location": null,
+      "logical": 9
+    },
+    {
+      "hex": null,
+      "location": null,
+      "logical": 10
+    },
+    {
+      "hex": null,
+      "location": null,
+      "logical": 11
+    }
+  ],
+  "revision": 27
+}

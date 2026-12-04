@@ -1,0 +1,420 @@
+{
+  "entries": [
+    {
+      "command": "provision",
+      "details": {
+        "active_limit": 2,
+        "block_bytes": 4,
+        "capacity": 4,
+        "logical_blocks": 48,
+        "open_limit": 1,
+        "span": 6,
+        "zones": 4
+      },
+      "outcome": "accepted",
+      "revision": 0,
+      "seq": 1
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 0,
+            "logical": 0,
+            "physical": 0,
+            "slot": 0,
+            "zone": 0
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 1,
+      "seq": 2
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 0,
+            "logical": 1,
+            "physical": 1,
+            "slot": 1,
+            "zone": 0
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 2,
+      "seq": 3
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 0,
+            "logical": 0,
+            "physical": 2,
+            "slot": 2,
+            "zone": 0
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 3,
+      "seq": 4
+    },
+    {
+      "command": "close",
+      "details": {
+        "zone": 0
+      },
+      "outcome": "accepted",
+      "revision": 4,
+      "seq": 5
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 0,
+            "logical": 0,
+            "physical": 6,
+            "slot": 0,
+            "zone": 1
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 5,
+      "seq": 6
+    },
+    {
+      "command": "finish",
+      "details": {
+        "zone": 1
+      },
+      "outcome": "accepted",
+      "revision": 6,
+      "seq": 7
+    },
+    {
+      "command": "trim",
+      "details": {
+        "released": [
+          0
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 7,
+      "seq": 8
+    },
+    {
+      "command": "reset",
+      "details": {
+        "generation": 1,
+        "zone": 1
+      },
+      "outcome": "accepted",
+      "revision": 8,
+      "seq": 9
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 0,
+            "logical": 0,
+            "physical": 12,
+            "slot": 0,
+            "zone": 2
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 9,
+      "seq": 10
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 0,
+            "logical": 0,
+            "physical": 13,
+            "slot": 1,
+            "zone": 2
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 10,
+      "seq": 11
+    },
+    {
+      "command": "trim",
+      "details": {
+        "released": [
+          0
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 11,
+      "seq": 12
+    },
+    {
+      "command": "reset",
+      "details": {
+        "generation": 1,
+        "zone": 2
+      },
+      "outcome": "accepted",
+      "revision": 12,
+      "seq": 13
+    },
+    {
+      "command": "finish",
+      "details": {
+        "zone": 0
+      },
+      "outcome": "accepted",
+      "revision": 13,
+      "seq": 14
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 0,
+            "logical": 0,
+            "physical": 18,
+            "slot": 0,
+            "zone": 3
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 14,
+      "seq": 15
+    },
+    {
+      "command": "clean",
+      "details": {
+        "generation": 1,
+        "moved": 1,
+        "net_tail": 3,
+        "zone": 0
+      },
+      "outcome": "accepted",
+      "revision": 15,
+      "seq": 16
+    },
+    {
+      "command": "trim",
+      "details": {
+        "released": [
+          0,
+          1
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 16,
+      "seq": 17
+    },
+    {
+      "command": "reset",
+      "details": {
+        "generation": 1,
+        "zone": 3
+      },
+      "outcome": "accepted",
+      "revision": 17,
+      "seq": 18
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 1,
+            "logical": 0,
+            "physical": 12,
+            "slot": 0,
+            "zone": 2
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 18,
+      "seq": 19
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 1,
+            "logical": 1,
+            "physical": 13,
+            "slot": 1,
+            "zone": 2
+          },
+          {
+            "generation": 1,
+            "logical": 2,
+            "physical": 14,
+            "slot": 2,
+            "zone": 2
+          },
+          {
+            "generation": 1,
+            "logical": 3,
+            "physical": 15,
+            "slot": 3,
+            "zone": 2
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 19,
+      "seq": 20
+    },
+    {
+      "command": "trim",
+      "details": {
+        "released": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 20,
+      "seq": 21
+    },
+    {
+      "command": "reset",
+      "details": {
+        "generation": 2,
+        "zone": 2
+      },
+      "outcome": "accepted",
+      "revision": 21,
+      "seq": 22
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 1,
+            "logical": 0,
+            "physical": 18,
+            "slot": 0,
+            "zone": 3
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 22,
+      "seq": 23
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 1,
+            "logical": 1,
+            "physical": 19,
+            "slot": 1,
+            "zone": 3
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 23,
+      "seq": 24
+    },
+    {
+      "command": "trim",
+      "details": {
+        "released": [
+          0,
+          1
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 24,
+      "seq": 25
+    },
+    {
+      "command": "reset",
+      "details": {
+        "generation": 2,
+        "zone": 3
+      },
+      "outcome": "accepted",
+      "revision": 25,
+      "seq": 26
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 1,
+            "logical": 5,
+            "physical": 6,
+            "slot": 0,
+            "zone": 1
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 26,
+      "seq": 27
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 1,
+            "logical": 6,
+            "physical": 7,
+            "slot": 1,
+            "zone": 1
+          },
+          {
+            "generation": 1,
+            "logical": 7,
+            "physical": 8,
+            "slot": 2,
+            "zone": 1
+          },
+          {
+            "generation": 1,
+            "logical": 8,
+            "physical": 9,
+            "slot": 3,
+            "zone": 1
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 27,
+      "seq": 28
+    }
+  ],
+  "more": false,
+  "next": 28,
+  "revision": 27
+}

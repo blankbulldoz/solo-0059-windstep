@@ -1,0 +1,99 @@
+{
+  "device_id": "a0190cd73d93402ab32d01be88d3d474",
+  "geometry": {
+    "active_limit": 2,
+    "block_bytes": 4,
+    "capacity": 4,
+    "logical_blocks": 48,
+    "open_limit": 1,
+    "span": 6,
+    "zones": 4
+  },
+  "ground_truth_from_full_records": {
+    "A": {
+      "0": 0,
+      "1": 4,
+      "2": 2,
+      "3": 5
+    },
+    "B": {
+      "0": 0,
+      "1": 4,
+      "2": 4,
+      "3": 3
+    }
+  },
+  "per_zone_guaranteed_range_from_public_evidence": {
+    "0": {
+      "lower": 0,
+      "upper": 4
+    },
+    "1": {
+      "lower": 4,
+      "upper": 4
+    },
+    "2": {
+      "lower": 0,
+      "upper": 4
+    },
+    "3": {
+      "lower": 0,
+      "upper": 8
+    }
+  },
+  "public_materials_identical": {
+    "end_layout": true,
+    "end_zone_details": true,
+    "journal_skeleton": true,
+    "read_window": true
+  },
+  "recommended_single_supplement": {
+    "kind": "全盘区图 layout（不是单区明细）",
+    "revision": 19,
+    "snapshot_pointers_A": {
+      "0": [
+        "empty",
+        1,
+        0
+      ],
+      "1": [
+        "empty",
+        1,
+        0
+      ],
+      "2": [
+        "empty",
+        1,
+        0
+      ],
+      "3": [
+        "finished",
+        1,
+        4
+      ]
+    },
+    "snapshot_pointers_B": {
+      "0": [
+        "empty",
+        1,
+        0
+      ],
+      "1": [
+        "empty",
+        1,
+        0
+      ],
+      "2": [
+        "finished",
+        1,
+        4
+      ],
+      "3": [
+        "empty",
+        1,
+        0
+      ]
+    },
+    "why": "该时点两个分支的首个隐藏写周期都已写满但尚未复位，一次 layout 同时看到区2/区3 的开放指针，直接把两区范围收紧为单点。"
+  }
+}

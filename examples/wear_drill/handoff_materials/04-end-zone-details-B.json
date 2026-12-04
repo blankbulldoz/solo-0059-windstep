@@ -1,0 +1,95 @@
+{
+  "0": {
+    "blocks": [],
+    "revision": 27,
+    "zone": {
+      "base": 0,
+      "gap": 2,
+      "generation": 1,
+      "live": 0,
+      "phase": "empty",
+      "pointer": 0,
+      "stale": 0,
+      "stranded": 0,
+      "tail": 4,
+      "zone": 0
+    }
+  },
+  "1": {
+    "blocks": [
+      {
+        "bytes": "01020304",
+        "first_logical": 5,
+        "logical": 5,
+        "physical": 6,
+        "slot": 0
+      },
+      {
+        "bytes": "01020304",
+        "first_logical": 6,
+        "logical": 6,
+        "physical": 7,
+        "slot": 1
+      },
+      {
+        "bytes": "01020304",
+        "first_logical": 7,
+        "logical": 7,
+        "physical": 8,
+        "slot": 2
+      },
+      {
+        "bytes": "01020304",
+        "first_logical": 8,
+        "logical": 8,
+        "physical": 9,
+        "slot": 3
+      }
+    ],
+    "revision": 27,
+    "zone": {
+      "base": 6,
+      "gap": 2,
+      "generation": 1,
+      "live": 4,
+      "phase": "finished",
+      "pointer": 4,
+      "stale": 0,
+      "stranded": 0,
+      "tail": 0,
+      "zone": 1
+    }
+  },
+  "2": {
+    "blocks": [],
+    "revision": 27,
+    "zone": {
+      "base": 12,
+      "gap": 2,
+      "generation": 2,
+      "live": 0,
+      "phase": "empty",
+      "pointer": 0,
+      "stale": 0,
+      "stranded": 0,
+      "tail": 4,
+      "zone": 2
+    }
+  },
+  "3": {
+    "blocks": [],
+    "revision": 27,
+    "zone": {
+      "base": 18,
+      "gap": 2,
+      "generation": 2,
+      "live": 0,
+      "phase": "empty",
+      "pointer": 0,
+      "stale": 0,
+      "stranded": 0,
+      "tail": 4,
+      "zone": 3
+    }
+  }
+}

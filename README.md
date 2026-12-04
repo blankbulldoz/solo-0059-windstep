@@ -47,3 +47,5 @@ python3 -m examples.media_walk
 ```
 
 样例用独立临时介质启动服务，经 HTTP 读取数据和确认结果，并覆盖服务重启。工作流名称见 `.project-runtime.json`。自动化测试套件暂缓。
+
+另有 `examples/wear_drill/` 磨损观测交接演练：用同一套公开接口造出两条终点区图、逐区明细与两段日志完全一致、但日志缺口内实际物理写入量不同的合法操作史，配套逐区交接件与独立复核脚本，见 `examples/wear_drill/HANDOFF.md`。

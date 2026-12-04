@@ -1,0 +1,184 @@
+{
+  "entries": [
+    {
+      "command": "provision",
+      "details": {
+        "active_limit": 2,
+        "block_bytes": 4,
+        "capacity": 4,
+        "logical_blocks": 48,
+        "open_limit": 1,
+        "span": 6,
+        "zones": 4
+      },
+      "outcome": "accepted",
+      "revision": 0,
+      "seq": 1
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 0,
+            "logical": 0,
+            "physical": 0,
+            "slot": 0,
+            "zone": 0
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 1,
+      "seq": 2
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 0,
+            "logical": 1,
+            "physical": 1,
+            "slot": 1,
+            "zone": 0
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 2,
+      "seq": 3
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 0,
+            "logical": 0,
+            "physical": 2,
+            "slot": 2,
+            "zone": 0
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 3,
+      "seq": 4
+    },
+    {
+      "command": "close",
+      "details": {
+        "zone": 0
+      },
+      "outcome": "accepted",
+      "revision": 4,
+      "seq": 5
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 0,
+            "logical": 0,
+            "physical": 6,
+            "slot": 0,
+            "zone": 1
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 5,
+      "seq": 6
+    },
+    {
+      "command": "finish",
+      "details": {
+        "zone": 1
+      },
+      "outcome": "accepted",
+      "revision": 6,
+      "seq": 7
+    },
+    {
+      "command": "trim",
+      "details": {
+        "released": [
+          0
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 7,
+      "seq": 8
+    },
+    {
+      "command": "reset",
+      "details": {
+        "generation": 1,
+        "zone": 1
+      },
+      "outcome": "accepted",
+      "revision": 8,
+      "seq": 9
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 0,
+            "logical": 0,
+            "physical": 12,
+            "slot": 0,
+            "zone": 2
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 9,
+      "seq": 10
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 0,
+            "logical": 0,
+            "physical": 13,
+            "slot": 1,
+            "zone": 2
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 10,
+      "seq": 11
+    },
+    {
+      "command": "trim",
+      "details": {
+        "released": [
+          0
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 11,
+      "seq": 12
+    },
+    {
+      "command": "reset",
+      "details": {
+        "generation": 1,
+        "zone": 2
+      },
+      "outcome": "accepted",
+      "revision": 12,
+      "seq": 13
+    }
+  ],
+  "more": false,
+  "next": 13,
+  "title": "窗口前第一段命令日志（seq 1..13，止于窗口起点修订 12）"
+}

@@ -1,0 +1,11 @@
+{
+  "device": "a0190cd73d93402ab32d01be88d3d474",
+  "missing_revision_count": 13,
+  "missing_revisions": [
+    13,
+    25
+  ],
+  "note": "缺口覆盖修订 13..25（半开区间语义：13 起、26 止），两段日志在修订 12 与 26 处相接，期间可能发生整理与复位。",
+  "window_end_revision": 27,
+  "window_start_revision": 12
+}

@@ -1,0 +1,75 @@
+{
+  "device": {
+    "geometry": {
+      "active_limit": 2,
+      "block_bytes": 4,
+      "capacity": 4,
+      "logical_blocks": 48,
+      "open_limit": 1,
+      "span": 6,
+      "zones": 4
+    },
+    "id": "a0190cd73d93402ab32d01be88d3d474",
+    "name": "磨损交接演练",
+    "revision": 27
+  },
+  "totals": {
+    "active": 0,
+    "gap": 8,
+    "live": 4,
+    "open": 0,
+    "stale": 0,
+    "stranded": 0,
+    "tail": 12
+  },
+  "zones": [
+    {
+      "base": 0,
+      "gap": 2,
+      "generation": 1,
+      "live": 0,
+      "phase": "empty",
+      "pointer": 0,
+      "stale": 0,
+      "stranded": 0,
+      "tail": 4,
+      "zone": 0
+    },
+    {
+      "base": 6,
+      "gap": 2,
+      "generation": 1,
+      "live": 4,
+      "phase": "finished",
+      "pointer": 4,
+      "stale": 0,
+      "stranded": 0,
+      "tail": 0,
+      "zone": 1
+    },
+    {
+      "base": 12,
+      "gap": 2,
+      "generation": 2,
+      "live": 0,
+      "phase": "empty",
+      "pointer": 0,
+      "stale": 0,
+      "stranded": 0,
+      "tail": 4,
+      "zone": 2
+    },
+    {
+      "base": 18,
+      "gap": 2,
+      "generation": 2,
+      "live": 0,
+      "phase": "empty",
+      "pointer": 0,
+      "stale": 0,
+      "stranded": 0,
+      "tail": 4,
+      "zone": 3
+    }
+  ]
+}

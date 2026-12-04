@@ -1,0 +1,55 @@
+{
+  "entries": [
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 1,
+            "logical": 5,
+            "physical": 6,
+            "slot": 0,
+            "zone": 1
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 26,
+      "seq": 27
+    },
+    {
+      "command": "append",
+      "details": {
+        "blocks": [
+          {
+            "generation": 1,
+            "logical": 6,
+            "physical": 7,
+            "slot": 1,
+            "zone": 1
+          },
+          {
+            "generation": 1,
+            "logical": 7,
+            "physical": 8,
+            "slot": 2,
+            "zone": 1
+          },
+          {
+            "generation": 1,
+            "logical": 8,
+            "physical": 9,
+            "slot": 3,
+            "zone": 1
+          }
+        ]
+      },
+      "outcome": "accepted",
+      "revision": 27,
+      "seq": 28
+    }
+  ],
+  "more": false,
+  "next": 28,
+  "title": "窗口后第二段命令日志（seq 27..28，修订 26..27；缺口为修订 13..25）"
+}
