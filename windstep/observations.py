@@ -2,6 +2,7 @@ from .media_usage import usage
 from .cleaning import preview
 from .devices import get_device
 from .errors import Rejected
+from .handover import release_state
 from .inspection import inspect
 from .journal import page
 from .logical_io import fetch
@@ -28,4 +29,6 @@ def observe(db, device_id, action, args):
         if action == 'journal':
             parameters(args, (), ('after', 'limit'))
             return page(conn, device, args.get('after', 0), args.get('limit', 40))
+        if action in ('release-state', 'guard'):
+            return release_state(conn, device, args)
         raise Rejected('route', '观察入口不存在', 404)

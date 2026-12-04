@@ -30,6 +30,9 @@ python3 -m windstep
 | `POST append` | `start`、连续十六进制 `hex`、可选 `zone` | 各逻辑块落点，最多 48 块 |
 | `GET read` | `start`、`count` | 逻辑地址顺序、字节或空洞，最多 256 块 |
 | `POST trim` | `start`、`count` | 本次解除的逻辑地址 |
+| `POST read-credential` | `start`、`count`、可选 `ttl`（秒，1–604800，默认 3600） | 同 `read` 的块序列，以及持久化读时凭据（`credential.id`、签发/到期时刻、剩余秒） |
+| `POST conditional-release` | `credential` 凭据 ID（兼容字段 `token`；入口别名 `conditional-trim`、`guarded-trim`） | `released`、`clean_addresses`、逐址 `conflicts`、合并后的 `conflict_segments` 与 `summary` |
+| `GET release-state` | 无 | 各凭据的到期与评估状态，以及逻辑身份行、事件账本和热点/单次负载计量 |
 | `POST close` / `finish` / `reset` | `zone` | 区状态动作回执 |
 | `GET layout` | 可选 `zone` | 几何、计量、区列表及同修订的选中区明细 |
 | `GET zone` | `zone` | 物理块、当前逻辑引用和区代次 |
@@ -39,11 +42,24 @@ python3 -m windstep
 
 `POST` 请求体须为 JSON。创建设备接收 `name` 和 `geometry`。几何需提供 `zones`、`span`、`capacity`、`block_bytes`、`logical_blocks`、`open_limit` 和 `active_limit`。变更请求回执含 `revision` 和 `seq`。设备内已接收但被拒绝的命令也保留在日志。读取结果用 `hex: null` 表示空洞。
 
+## 交班条件释放（读时身份确认）
+
+批处理可以先读一段逻辑范围并通过 `read-credential` 取得读时凭据；凭据把范围内每个地址在读时刻的客户变更版本、事件游标和字节指纹快照在介质 SQLite 中，服务重启后仍可使用，直到 `expires_at`（`ttl` 到期）。交班时调用 `conditional-release`：
+
+- 身份版本与读时一致的地址，说明读后没有客户写入或释放，按凭据解除映射，列入 `released`；这些解除本身不推进身份。
+- 版本不一致的地址一律判为冲突：客户写入（含写回相同字节）和客户释放（含空洞经写入再释放回到空洞）都会推进每地址单调版本；整理只切换物理落位，不经过客户写入路径，因此不推进版本。
+- 冲突地址按逻辑顺序合并成连续冲突段 `conflict_segments`（`start`/`end`/`count`/`addresses`/逐址原因），不自动释放；调用方按段 `read` 重读后再用普通 `trim` 处理。原因码包括 `rewrite_same_bytes`、`content_changed`、`hole_cycle`、`released_after_read`、`written_and_released`。
+- 过期凭据返回 `409 credential_expired`，未知凭据返回 `404 credential_missing`。`GET release-state` 给出凭据剩余有效期，以及判定状态占用：每地址一行 `logical_identity`、每条客户变更一行 `logical_events`，并按热点（≥2 次变更）、单次（恰好 1 次）、未触碰（0 次）分组计数。
+
+旧调用方的 `GET read` 与 `POST trim` 语义和回执保持不变；新机制只是在同一介质上增加身份账本与凭据入口。
+
 ## 工作流验证
 
 ```sh
 python3 -m compileall -q windstep examples
 python3 -m examples.media_walk
+python3 -m examples.media_walk conditional-release
+python3 -m examples.shift_release
 ```
 
-样例用独立临时介质启动服务，经 HTTP 读取数据和确认结果，并覆盖服务重启。工作流名称见 `.project-runtime.json`。自动化测试套件暂缓。
+样例用独立临时介质启动服务，经 HTTP 读取数据和确认结果，并覆盖服务重启。`conditional-release` 走查在默认几何上穿插整理换址、同字节覆写和空洞往返三类变化；`examples.shift_release` 完整复现交班场景：签发长有效期凭据后穿插三种变化、在同一次条件释放前重启服务、按返回冲突段重读并以普通释放处理、核对老 `trim` 行为、演示 1 秒凭据过期拒绝，以及热点/单次两种负载的判定状态计量。工作流名称见 `.project-runtime.json`。自动化测试套件暂缓。

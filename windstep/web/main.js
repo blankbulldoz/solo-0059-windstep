@@ -4,6 +4,7 @@ import { bindGeometry } from './geometry-form.js';
 import { renderOverview } from './media-map.js';
 import { bindIO } from './block-io.js';
 import { bindZone, renderZone } from './zone-tools.js';
+import { bindHandover } from './handover.js';
 import { CommandPane } from './log-pane.js';
 
 const workspace = document.querySelector('#workspace');
@@ -81,4 +82,5 @@ pane.more.addEventListener('click', () => run(() => pane.next(id)));
 bindGeometry(run, item => devices(item.id));
 bindIO(run, () => id, refresh);
 bindZone(run, () => id, () => zone, refresh, notice);
+bindHandover(run, () => id, refresh);
 run(() => devices());

@@ -121,6 +121,19 @@
         "windstep/commands.py",
         "windstep/journal.py"
       ]
+    },
+    {
+      "id": "handover-guard",
+      "name": "读时凭据与交班条件释放",
+      "responsibility": "每逻辑地址的客户变更身份版本、只增长事件账本、持久化读时凭据、连续冲突段合并与两种负载的判定状态计量",
+      "consumers": "批处理交班客户端、值班员、浏览器工作台",
+      "paths": [
+        "windstep/identity.py",
+        "windstep/handover.py",
+        "windstep/schema.py",
+        "examples/shift_release.py",
+        "windstep/web/handover.js"
+      ]
     }
   ],
   "workflows": [
@@ -360,6 +373,28 @@
         "registry",
         "commands",
         "tape"
+      ]
+    },
+    {
+      "id": "conditional-release",
+      "name": "读时凭据与交班条件释放",
+      "entry": "POST /devices/{id}/read-credential 签发；POST /devices/{id}/conditional-release 释放；GET /devices/{id}/release-state 计量",
+      "success": "未发生客户变更的地址按读时身份释放，客户写入或释放过的地址合并为连续冲突段返回；凭据跨重启可用并可查过期时间与状态占用",
+      "failure": "凭据过期返回 credential_expired，凭据不存在返回 credential_missing，标识或字段非法返回 argument",
+      "verification": "python3 -m examples.shift_release",
+      "steps": [
+        "批处理读一段逻辑范围并签发带有效期的读时凭据，快照每地址身份版本、事件游标与字节指纹",
+        "在同一次条件释放前穿插整理只换物理位置、同字节覆写、空洞经写入释放回到空洞三种变化",
+        "条件释放释放干净地址并返回合并冲突段；按段重读后用普通释放处理，核对老 trim、重启复用、过期拒绝与热点/单次负载计量"
+      ],
+      "module_ids": [
+        "handover-guard",
+        "logical",
+        "cleaning",
+        "commands",
+        "evidence",
+        "tape",
+        "transport"
       ]
     }
   ],

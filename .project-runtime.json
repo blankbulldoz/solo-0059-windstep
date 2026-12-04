@@ -57,6 +57,14 @@
     {
       "workflow_id": "journal",
       "command": "python3 -m examples.media_walk journal"
+    },
+    {
+      "workflow_id": "conditional-release",
+      "command": "python3 -m examples.media_walk conditional-release"
+    },
+    {
+      "workflow_id": "shift-handover",
+      "command": "python3 -m examples.shift_release"
     }
   ]
 }

@@ -73,6 +73,27 @@
           <ol id="log-rows" class="journal"></ol>
         </section>
       </div>
+      <section class="panel handover-panel">
+        <div class="panel-head">
+          <h2>交班条件释放 · 读时凭据</h2>
+          <button type="button" id="handover-state-btn">刷新凭据与冲突状态</button>
+        </div>
+        <p class="subtle">批处理读段后签发凭据；交班时按读时身份释放未变地址，客户写入或释放过的地址合并为连续冲突段。整理换址与同字节覆写不会被误判。</p>
+        <form id="handover-form">
+          <div class="fields handover-fields">
+            <label>起始逻辑块<input name="start" type="number" value="0" min="0" required></label>
+            <label>范围块数<input name="count" type="number" value="12" min="1" max="256" required></label>
+            <label>凭据有效期（秒）<input name="ttl" type="number" value="3600" min="1" max="604800" required></label>
+            <label>读时凭据 ID<input id="credential-id" name="credential" spellcheck="false" placeholder="签发后自动填入"></label>
+          </div>
+          <div class="actions">
+            <button class="primary" type="submit" value="issue">签发读时凭据</button>
+            <button type="submit" value="release">按凭据条件释放</button>
+          </div>
+        </form>
+        <div id="handover-result" class="result" aria-live="polite" hidden></div>
+        <div id="handover-state-view" class="handover-state" hidden></div>
+      </section>
     </div>
   </main>
 </body>

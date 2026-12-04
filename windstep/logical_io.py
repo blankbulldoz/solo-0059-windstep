@@ -1,4 +1,5 @@
 from .allocator import Allocator
+from .identity import note_releases, note_write
 from .inputs import integer, parameters
 from .locations import Location
 from .mapping import locate_range, place, trim_range
@@ -16,6 +17,8 @@ def append(conn, device, raw):
     locations = allocator.reserve(len(blocks))
     for index, location, block in zip(logical, locations, blocks, strict=True):
         place(conn, device, index, location, block)
+        # 客户写入（含同字节覆写）推进读时身份；整理搬运走 cleaning.place，不经过这里。
+        note_write(conn, device, index, block)
     save_zones(conn, device, allocator.zones)
     return {'blocks': [{'logical': index, **location.describe(geometry)}
                        for index, location in zip(logical, locations, strict=True)]}, True
@@ -36,7 +39,14 @@ def fetch(conn, device, start, count):
 
 
 def trim(conn, device, raw):
+    # 老调用方的普通释放只带 start/count，契约不变。
+    # 在现有释放入口上也可用读时凭据发起条件释放（范围由凭据绑定）。
+    if 'credential' in raw or 'token' in raw:
+        from .handover import conditional_release
+        return conditional_release(conn, device, raw)
     parameters(raw, ('start', 'count'))
     logical = device.geometry.range(raw['start'], raw['count'])
     released = sorted(trim_range(conn, device, logical))
+    # 只有真正解除映射的地址才算一次客户释放；对已是空洞的 trim 是空操作。
+    note_releases(conn, device, released)
     return {'released': released}, bool(released)

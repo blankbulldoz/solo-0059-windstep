@@ -1,13 +1,19 @@
 from .cleaning import clean
 from .devices import bump_revision, get_device, provision
 from .errors import Rejected
+from .handover import conditional_release, issue_credential
 from .journal import record
 from .logical_io import append, trim
 from .maintenance import close_zone, finish_zone, reset_zone
 
 
 COMMANDS = {'append': append, 'trim': trim, 'close': close_zone, 'finish': finish_zone,
-            'reset': reset_zone, 'clean': clean}
+            'reset': reset_zone, 'clean': clean,
+            'read-credential': issue_credential,
+            'read-lease': issue_credential,
+            'conditional-release': conditional_release,
+            'conditional-trim': conditional_release,
+            'guarded-trim': conditional_release}
 
 
 def create(db, raw):

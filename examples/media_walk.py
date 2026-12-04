@@ -210,9 +210,61 @@ def journal(walk):
     return {'accepted_seq': accepted['seq'], 'refused_seq': final['seq'], 'shared_revision': final['revision']}
 
 
+def conditional_release(walk):
+    # 默认几何：4 区、每区跨度 6 容量 4。先写逻辑 0..5，6..7 留空。
+    batch = ''.join(f'{0x10 + i:02x}' * 4 for i in range(6))
+    walk.write(0, batch)
+    issued = walk.call('read-credential', body={'start': 0, 'count': 10, 'ttl': 600})
+    credential = issued['credential']
+    ensure(credential['remaining_seconds'] == 600 and credential['expired'] is False, credential)
+    ensure([b['hex'] for b in issued['blocks']]
+           == [f'{0x10 + i:02x}' * 4 for i in range(6)] + [None] * 4, issued['blocks'])
+
+    # 变化一：整理 0 区，逻辑 0..3 只换物理位置。
+    plan = walk.call('plan', query='?zone=0')
+    ensure(plan['eligible'] and plan['live'] == 4, plan)
+    cleaned = walk.call('clean', body={'zone': 0, 'token': plan['token']})
+    ensure(cleaned['moved'] == 4, cleaned)
+    ensure([b['hex'] for b in walk.read(0, 4)['blocks']]
+           == [f'{0x10 + i:02x}' * 4 for i in range(4)], 'clean bytes preserved')
+
+    # 变化二：4 号覆写写回读时的同一字节 14141414，5 号改为新字节，二者相邻成段。
+    walk.write(4, '14141414' + 'efefefef')
+    # 变化三：8、9 号是读时空洞，写入后释放，回到空洞；6、7 保持空洞作为段间分隔。
+    walk.write(8, 'c8c8c8c8' + 'c9c9c9c9')
+    cycle = walk.call('trim', body={'start': 8, 'count': 2})
+    ensure(cycle['released'] == [8, 9], cycle)
+
+    result = walk.call('conditional-release', body={'credential': credential['id']})
+    ensure(result['summary'] == {'addresses': 10, 'clean': 6, 'released': 4,
+                                 'conflict_addresses': 4, 'conflict_segments': 2}, result['summary'])
+    ensure(result['released'] == [0, 1, 2, 3], result['released'])
+    segments = [(s['start'], s['count'], s['addresses']) for s in result['conflict_segments']]
+    ensure(segments == [(4, 2, [4, 5]), (8, 2, [8, 9])], segments)
+    reasons = {a: s['reasons'][str(a)] for s in result['conflict_segments'] for a in s['addresses']}
+    ensure('rewrite_same_bytes' in reasons[4] and 'content_changed' in reasons[5], reasons)
+    ensure(reasons[8] == ['hole_cycle'] and reasons[9] == ['hole_cycle'], reasons)
+
+    # 按冲突段重读后用普通释放处理，并核对老 trim 的空释放修订语义。
+    ensure([b['hex'] for b in walk.read(4, 2)['blocks']] == ['14141414', 'efefefef'], 'segment read')
+    ensure([b['hex'] for b in walk.read(8, 2)['blocks']] == [None, None], 'hole segment read')
+    retrim = walk.call('trim', body={'start': 4, 'count': 2})
+    ensure(retrim['released'] == [4, 5], retrim)
+    repeat = walk.call('trim', body={'start': 8, 'count': 2})
+    ensure(repeat['released'] == [] and repeat['revision'] == retrim['revision'], repeat)
+
+    state = walk.call('release-state')
+    view = next(c for c in state['credentials'] if c['id'] == credential['id'])
+    ensure(view['evaluations'] == 1 and view['expired'] is False, view)
+    ensure(state['state']['tracked_addresses'] == 10, state['state'])
+    return {'segments': segments, 'reasons': reasons, 'released_clean': result['released'],
+            'repeat_trim_revision': repeat['revision']}
+
+
 WALKS = {'provision': provision, 'append': append, 'read': read, 'trim': trim, 'close': close,
          'finish': finish, 'reset': reset, 'clean-plan': clean_plan, 'clean-commit': clean_commit,
-         'layout': layout, 'account': account, 'journal': journal}
+         'layout': layout, 'account': account, 'journal': journal,
+         'conditional-release': conditional_release}
 
 
 def run(name):
